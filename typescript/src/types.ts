@@ -754,6 +754,10 @@ export type AgentStreamEvent =
   /** Markdown. Text after a `tool_result` begins a new assistant turn. */
   | { type: 'text'; data: { delta: string } }
   | { type: 'thinking'; data: { delta: string } }
+  /** A tool call has begun; its input follows as `tool_input` while it is written. */
+  | { type: 'tool_start'; data: { id: string; name: string } }
+  /** The next piece of a call's input, as JSON text: joined, they are the input. */
+  | { type: 'tool_input'; data: { id: string; delta: string } }
   | { type: 'tool_call'; data: { id: string; name: string; input: Json; class: ToolClass } }
   | { type: 'tool_result'; data: { id: string; name: string; isError: boolean; summary: string; truncated: boolean } }
   | { type: 'approval_required'; data: { runId: string; approvals: Approval[] } }

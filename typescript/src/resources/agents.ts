@@ -19,7 +19,7 @@ import { seg } from '../util.js';
 import { namedEvents } from './stream.js';
 
 const RUN_EVENTS = new Set([
-  'run', 'text', 'thinking', 'tool_call', 'tool_result', 'approval_required', 'usage', 'done', 'error',
+  'run', 'text', 'thinking', 'tool_start', 'tool_input', 'tool_call', 'tool_result', 'approval_required', 'usage', 'done', 'error',
 ]);
 
 /**
