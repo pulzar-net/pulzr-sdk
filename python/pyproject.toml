@@ -7,7 +7,7 @@ name = "pulzr"
 dynamic = ["version"]
 description = "Python client for the Pulzr API"
 readme = "README.md"
-requires-python = ">=3.9"
+requires-python = ">=3.10"
 authors = [{ name = "Pulzar", email = "joseph@pulzr.net" }]
 license = "MIT"
 license-files = ["LICENSE"]
@@ -16,11 +16,11 @@ dependencies = ["httpx>=0.23,<1", "tenacity>=8.2,<10"]
 classifiers = [
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.9",
     "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
     "Intended Audience :: Developers",
     "Topic :: Internet",
     "Typing :: Typed",

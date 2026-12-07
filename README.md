@@ -5,7 +5,7 @@ webhooks, gateways, onboarding and agents.
 
 | | Package | Install | Source |
 |---|---|---|---|
-| Python 3.9+ | [`pulzr`](https://pypi.org/project/pulzr/) | `pip install pulzr` | [`python/`](python) |
+| Python 3.10+ | [`pulzr`](https://pypi.org/project/pulzr/) | `pip install pulzr` | [`python/`](python) |
 | TypeScript (Node 18+, browsers, Deno, Bun, Workers) | [`@pulzr/sdk`](https://www.npmjs.com/package/@pulzr/sdk) | `npm install @pulzr/sdk` | [`typescript/`](typescript) |
 
 ```python
