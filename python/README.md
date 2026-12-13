@@ -93,6 +93,16 @@ client.devices.downlinks.enqueue("a84041000181c061", f_port=10, data=b"\x01")
 client.devices.provision("a84041000181c061", app_key="...", device_profile="...")
 ```
 
+## Dashboards
+
+A device type's board with its data for one device, ready for a browser
+(no device ids or queries in it); `@pulzr/sdk/board` draws it in your look.
+
+```python
+board = client.dashboards.device_board("0280e1fffe9c0f3f", "live")
+some = client.dashboards.resolve(spec, ["0280e1fffe9c0f3f"], panels=["temperature"])
+```
+
 ## Agents
 
 ```python

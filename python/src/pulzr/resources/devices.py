@@ -127,10 +127,12 @@ class Commands(Resource):
         return self._client.request('GET', path('/api/v1/devices', dev_eui, 'commands'))
 
     def send(self, dev_eui: str, command_id: str, params: Optional[Dict[str, Any]] = None, *,
-             confirmed: Optional[bool] = None) -> Dict[str, Any]:
+             confirmed: Optional[bool] = None, actor: Optional[str] = None) -> Dict[str, Any]:
+        """`actor` names who it is from in the command history ("Farm desk"
+        shows as "Farm desk via <the key's owner>")."""
         return self._client.request(
             'POST', path('/api/v1/devices', dev_eui, 'commands', command_id),
-            json=compact(params=params or {}, confirmed=confirmed))
+            json=compact(params=params or {}, confirmed=confirmed, actor=actor))
 
 
 class Registry(Resource):

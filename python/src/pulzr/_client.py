@@ -109,12 +109,14 @@ class Client:
 
         from .resources.agents import Agents
         from .resources.basic_station import BasicStation
+        from .resources.dashboards import Dashboards
         from .resources.device_types import DeviceTypes
         from .resources.devices import Devices
         from .resources.events import Events
         from .resources.firmware import Firmware
         from .resources.gateways import Gateways
         from .resources.integrations import Integrations
+        from .resources.ip_devices import IpDevices
         from .resources.mqtt import Mqtt
         from .resources.multicast import MulticastGroups, Relays
         from .resources.onboarding import Onboarding
@@ -137,6 +139,8 @@ class Client:
         self.onboarding = Onboarding(self)
         self.agents = Agents(self)
         self.device_types = DeviceTypes(self)
+        self.dashboards = Dashboards(self)
+        self.ip_devices = IpDevices(self)
         self.mqtt = Mqtt(self)
         self.multicast_groups = MulticastGroups(self)
         self.relays = Relays(self)

@@ -120,6 +120,19 @@ for await (const update of client.onboarding.watch(session.id)) {
 
 `registerDevices(id, { qr, dryRun: true })` parses QR codes, CSV or a label photo without registering anything.
 
+## Dashboards
+
+`client.dashboards.deviceBoard(devEui, 'live')` gives a device type's board
+with its data for that device. `@pulzr/sdk/board` draws one in your page, in
+the board's layout and your CSS (`--pz-*` properties):
+
+```ts
+import { renderBoard } from '@pulzr/sdk/board';
+import '@pulzr/sdk/board.css';
+
+renderBoard(document.querySelector('#board')!, board, { uPlot, skip: ['PulzrEmbedPanel'] });
+```
+
 ## Agents
 
 ```ts

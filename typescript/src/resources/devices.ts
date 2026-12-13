@@ -93,12 +93,16 @@ export class Devices {
   sendCommand(
     devEui: string,
     commandId: string,
-    input: { params?: Record<string, number>; confirmed?: boolean } = {},
+    input: { params?: Record<string, number>; confirmed?: boolean; actor?: string } = {},
     opts: { signal?: AbortSignal } = {},
   ): Promise<SentCommand> {
     return this.core.request('POST', `/api/v1/devices/${seg(devEui)}/commands/${seg(commandId)}`, {
       ...opts,
-      body: { params: input.params ?? {}, ...(input.confirmed === undefined ? {} : { confirmed: input.confirmed }) },
+      body: {
+        params: input.params ?? {},
+        ...(input.confirmed === undefined ? {} : { confirmed: input.confirmed }),
+        ...(input.actor === undefined ? {} : { actor: input.actor }),
+      },
     });
   }
 

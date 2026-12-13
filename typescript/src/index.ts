@@ -43,6 +43,9 @@ export type {
 } from './events.js';
 export { EventStream } from './resources/events.js';
 export { mqttClientId, mqttTopics } from './resources/mqtt.js';
+export { layoutOf } from './resources/dashboards.js';
+export type * from './resources/dashboards.js';
+export type * from './resources/ipDevices.js';
 export type * from './resources/radio.js';
 export type * from './resources/fleet.js';
 export type * from './resources/gateways.js';

@@ -1,12 +1,14 @@
 import { Core, type ClientOptions } from './core.js';
 import { Agents } from './resources/agents.js';
 import { BasicStation } from './resources/basicStation.js';
+import { Dashboards } from './resources/dashboards.js';
 import { DeviceTypes } from './resources/deviceTypes.js';
 import { Devices } from './resources/devices.js';
 import { Events } from './resources/events.js';
 import { Firmware, MulticastGroups, Relays } from './resources/fleet.js';
 import { Gateways } from './resources/gateways.js';
 import { Integrations } from './resources/integrations.js';
+import { IpDevices } from './resources/ipDevices.js';
 import { Mqtt } from './resources/mqtt.js';
 import { Onboarding } from './resources/onboarding.js';
 import { Quantities, Readings } from './resources/readings.js';
@@ -30,6 +32,8 @@ export class PulzrClient {
   readonly onboarding: Onboarding;
   readonly agents: Agents;
   readonly deviceTypes: DeviceTypes;
+  readonly dashboards: Dashboards;
+  readonly ipDevices: IpDevices;
   readonly mqtt: Mqtt;
   readonly multicastGroups: MulticastGroups;
   readonly relays: Relays;
@@ -53,6 +57,8 @@ export class PulzrClient {
     this.onboarding = new Onboarding(this.http);
     this.agents = new Agents(this.http);
     this.deviceTypes = new DeviceTypes(this.http);
+    this.dashboards = new Dashboards(this.http);
+    this.ipDevices = new IpDevices(this.http);
     this.mqtt = new Mqtt(this.http);
     this.multicastGroups = new MulticastGroups(this.http);
     this.relays = new Relays(this.http);

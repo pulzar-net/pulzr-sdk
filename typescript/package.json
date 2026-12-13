@@ -1,7 +1,7 @@
 {
   "name": "@pulzr/sdk",
-  "version": "0.1.0",
-  "description": "TypeScript client for the Pulzr API: devices, readings, events, webhooks, onboarding and agents.",
+  "version": "0.2.0",
+  "description": "TypeScript client for the Pulzr API: devices, readings, events, webhooks, onboarding and agents, and dashboards drawn in your own look.",
   "license": "MIT",
   "homepage": "https://app.pulzr.net/docs/sdks",
   "repository": {
@@ -26,14 +26,22 @@
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
     },
+    "./board": {
+      "types": "./dist/board.d.ts",
+      "import": "./dist/board.js"
+    },
+    "./board.css": "./board.css",
     "./package.json": "./package.json"
   },
   "types": "./dist/index.d.ts",
   "files": [
     "dist",
+    "board.css",
     "LICENSE"
   ],
-  "sideEffects": false,
+  "sideEffects": [
+    "*.css"
+  ],
   "engines": {
     "node": ">=18"
   },
