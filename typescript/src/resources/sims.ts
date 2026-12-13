@@ -13,6 +13,8 @@ import { seg } from '../util.js';
 
 type Opts = { signal?: AbortSignal };
 type OnNetwork = { network?: string };
+/** `org`: one org's SIMs, of the caller's org and the sub-orgs it manages. */
+type Listed = OnNetwork & { org?: string };
 
 export type SimAction = 'read' | 'manage' | 'console';
 
@@ -23,6 +25,8 @@ export interface Sim {
   currentQuotaMb?: number | null;
   ipAddress?: string | null;
   networkId: string | null;
+  /** Whose it is: the caller's org or a sub-org it manages. */
+  org?: { id: string; alias: string; name: string } | null;
   gateway: { gatewayId: string; name: string | null; model: string | null } | null;
   claim: Record<string, unknown> | null;
   can: SimAction[];
@@ -47,16 +51,16 @@ export interface SimUsageDay {
 export class Sims {
   constructor(private readonly core: Core) {}
 
-  list(query: OnNetwork = {}, opts: Opts = {}): Promise<SimList> {
+  list(query: Listed = {}, opts: Opts = {}): Promise<SimList> {
     return this.core.request('GET', '/api/v1/sims', { ...opts, query: { ...query } });
   }
 
   /** Whether each SIM is attached right now, by ICCID. Null is unknown, not off. */
-  status(query: OnNetwork = {}, opts: Opts = {}): Promise<{ result: Record<string, string | null>; cached: boolean }> {
+  status(query: Listed = {}, opts: Opts = {}): Promise<{ result: Record<string, string | null>; cached: boolean }> {
     return this.core.request('GET', '/api/v1/sims/status', { ...opts, query: { ...query } });
   }
 
-  usage(query: { days?: number } = {}, opts: Opts = {}): Promise<{ result: SimUsageDay[]; recordingSince: string | null }> {
+  usage(query: Listed & { days?: number } = {}, opts: Opts = {}): Promise<{ result: SimUsageDay[]; recordingSince: string | null }> {
     return this.core.request('GET', '/api/v1/sims/usage', { ...opts, query: { ...query } });
   }
 

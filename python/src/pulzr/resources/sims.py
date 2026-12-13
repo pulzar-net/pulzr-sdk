@@ -16,18 +16,24 @@ from . import Resource
 
 
 class Sims(Resource):
-    def list(self, *, network: Optional[str] = None) -> Dict[str, Any]:
-        """`result`: each SIM with its gateway and `can`; `orphaned`: the
-        org's gateways bound to an ICCID the account no longer returns."""
-        return self._client.request('GET', '/api/v1/sims', params={'network': network})
+    def list(self, *, network: Optional[str] = None, org: Optional[str] = None) -> Dict[str, Any]:
+        """`result`: each SIM with its gateway, its `org` and `can`; `orphaned`:
+        the org's gateways bound to an ICCID the account no longer returns.
+        A person's list holds the SIMs of the sub-orgs the org manages too;
+        `org` narrows it to one of them."""
+        return self._client.request('GET', '/api/v1/sims',
+                                    params={'network': network, 'org': org})
 
-    def status(self, *, network: Optional[str] = None) -> Dict[str, Any]:
+    def status(self, *, network: Optional[str] = None, org: Optional[str] = None) -> Dict[str, Any]:
         """Whether each SIM is attached right now, by ICCID. Null is unknown."""
-        return self._client.request('GET', '/api/v1/sims/status', params={'network': network})
+        return self._client.request('GET', '/api/v1/sims/status',
+                                    params={'network': network, 'org': org})
 
-    def usage(self, *, days: Optional[int] = None) -> Dict[str, Any]:
-        """Daily remaining allowance across the org's SIMs, and its fall."""
-        return self._client.request('GET', '/api/v1/sims/usage', params={'days': days})
+    def usage(self, *, days: Optional[int] = None, network: Optional[str] = None,
+              org: Optional[str] = None) -> Dict[str, Any]:
+        """Daily remaining allowance across the listed SIMs, and its fall."""
+        return self._client.request('GET', '/api/v1/sims/usage',
+                                    params={'days': days, 'network': network, 'org': org})
 
     def get(self, iccid: str, *, network: Optional[str] = None) -> Dict[str, Any]:
         return self._client.request('GET', path('/api/v1/sims', iccid, 'detail'),
