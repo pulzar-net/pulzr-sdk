@@ -2,7 +2,7 @@
 shared/events.py, and is tested against vectors that code generated
 (sdk/fixtures/webhook-signatures.json), so the two cannot drift apart unseen.
 
-    Parkeze-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<body>">
+    Pulzr-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256 of "<t>.<body>">
 
 Verify the raw request bytes, before any JSON parsing: re-serialising the
 parsed body changes its bytes and the MAC with them.
@@ -18,9 +18,9 @@ from typing import Any, Dict, Iterable, List, Optional, Union
 
 from .errors import SignatureVerificationError
 
-SIGNATURE_HEADER = 'Parkeze-Signature'
-EVENT_ID_HEADER = 'Parkeze-Event-Id'
-EVENT_TYPE_HEADER = 'Parkeze-Event-Type'
+SIGNATURE_HEADER = 'Pulzr-Signature'
+EVENT_ID_HEADER = 'Pulzr-Event-Id'
+EVENT_TYPE_HEADER = 'Pulzr-Event-Type'
 TOLERANCE_SECONDS = 300
 
 Secret = Union[str, Iterable[str]]
@@ -71,7 +71,7 @@ def construct_event(secret: Secret, body: Body, header: Optional[str],
                     now: Optional[float] = None) -> Dict[str, Any]:
     """The verified event envelope, or SignatureVerificationError."""
     if not verify_signature(secret, body, header, tolerance=tolerance, now=now):
-        raise SignatureVerificationError('Parkeze-Signature does not match this body')
+        raise SignatureVerificationError('Pulzr-Signature does not match this body')
     return json.loads(_bytes(body))
 
 

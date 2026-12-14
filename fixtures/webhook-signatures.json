@@ -1,6 +1,6 @@
 {
   "generatedBy": "sdk/fixtures/generate.py from shared/events.py",
-  "header": "Parkeze-Signature",
+  "header": "Pulzr-Signature",
   "cases": [
     {
       "name": "valid",

@@ -72,7 +72,7 @@ SECRET = "whsec_..."  # shown once, when the webhook is created
 def receive():
     try:
         event = pulzr.webhooks.construct_event(
-            SECRET, request.get_data(), request.headers.get("Parkeze-Signature"))
+            SECRET, request.get_data(), request.headers.get("Pulzr-Signature"))
     except pulzr.SignatureVerificationError:
         abort(400)
     # Delivery is at least once: deduplicate on event["id"].

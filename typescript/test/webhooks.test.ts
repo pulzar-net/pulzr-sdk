@@ -24,7 +24,7 @@ const fixtures = JSON.parse(
 const bytes = (c: Case) => new Uint8Array(Buffer.from(c.bodyBase64, 'base64'));
 
 test('the fixtures name the header the SDK sends', () => {
-  assert.equal(fixtures.header, 'Parkeze-Signature');
+  assert.equal(fixtures.header, 'Pulzr-Signature');
   assert.ok(fixtures.cases.length >= 14);
 });
 

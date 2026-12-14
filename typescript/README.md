@@ -81,7 +81,7 @@ const app = express();
 
 app.post('/pulzr', express.raw({ type: 'application/json' }), async (req, res) => {
   try {
-    const event = await constructEvent(process.env.PULZR_WEBHOOK_SECRET!, req.body, req.get('Parkeze-Signature'));
+    const event = await constructEvent(process.env.PULZR_WEBHOOK_SECRET!, req.body, req.get('Pulzr-Signature'));
     if (event.type === 'uplink.received') console.log(event.data.readings);
     res.sendStatus(204);
   } catch (error) {
@@ -98,7 +98,7 @@ import { verifyWebhook } from '@pulzr/sdk';
 
 export async function POST(request: Request) {
   const body = await request.text();
-  const ok = await verifyWebhook(process.env.PULZR_WEBHOOK_SECRET!, body, request.headers.get('Parkeze-Signature') ?? '');
+  const ok = await verifyWebhook(process.env.PULZR_WEBHOOK_SECRET!, body, request.headers.get('Pulzr-Signature') ?? '');
   if (!ok) return new Response('bad signature', { status: 400 });
   const event = JSON.parse(body);
   // ...

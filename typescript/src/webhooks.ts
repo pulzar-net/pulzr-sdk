@@ -3,7 +3,7 @@
  * against vectors that function produced (sdk/fixtures), so the three
  * implementations cannot drift apart without a test failing.
  *
- * `Parkeze-Signature: t=<unix seconds>,v1=<hex>[,v1=<hex>]`, each v1 an
+ * `Pulzr-Signature: t=<unix seconds>,v1=<hex>[,v1=<hex>]`, each v1 an
  * HMAC-SHA256 of `<t>.<raw body>`. Two v1 values appear for a day after the
  * secret is rotated; any match is enough.
  */
@@ -11,9 +11,9 @@
 import { WebhookSignatureError } from './errors.js';
 import type { WebhookEvent } from './events.js';
 
-export const SIGNATURE_HEADER = 'Parkeze-Signature';
-export const EVENT_ID_HEADER = 'Parkeze-Event-Id';
-export const EVENT_TYPE_HEADER = 'Parkeze-Event-Type';
+export const SIGNATURE_HEADER = 'Pulzr-Signature';
+export const EVENT_ID_HEADER = 'Pulzr-Event-Id';
+export const EVENT_TYPE_HEADER = 'Pulzr-Event-Type';
 export const TOLERANCE_SECONDS = 300;
 
 export type RawBody = string | Uint8Array | ArrayBuffer;
