@@ -183,8 +183,9 @@ const stat: PanelRenderer = (p, body, ctx) => {
     const val = el('div', 'pz-value');
     if (hit?.color && spec.colorMode !== 'none') val.append(dot(ctx.color(hit.color)));
     val.append(hit?.value != null ? String(hit.value) : formatValue(v, spec.format));
+    // The label shares the value's line so a short panel still has room for the sparkline.
+    if (series.length > 1) val.append(el('span', 'pz-sub', s.label));
     cell.append(val);
-    if (series.length > 1) cell.append(el('div', 'pz-sub', s.label));
     if (spec.sparkline && s.values) cell.append(sparkline(s.values, ctx.series(i)));
     body.append(cell);
   });

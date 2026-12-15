@@ -1,6 +1,6 @@
 {
   "name": "@pulzr/sdk",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "TypeScript client for the Pulzr API: devices, readings, events, webhooks, onboarding and agents, and dashboards drawn in your own look.",
   "license": "MIT",
   "homepage": "https://app.pulzr.net/docs/sdks",

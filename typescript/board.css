@@ -106,10 +106,12 @@
 .pz-sub { font-size: 12px; color: var(--pz-muted); }
 
 /* stat: one value, or a row of them */
-.pz-statchart .pz-body { display: flex; align-items: flex-end; gap: 20px; }
-.pz-statchart .pz-multi .pz-value, .pz-statchart .pz-body.pz-multi .pz-value { font-size: calc(var(--pz-value-size) * 0.8); }
-.pz-stat { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
-.pz-spark { width: 100%; height: 20px; margin-top: 4px; }
+.pz-statchart .pz-body { display: flex; gap: 20px; }
+.pz-statchart .pz-body.pz-multi .pz-value { font-size: calc(var(--pz-value-size) * 0.8); }
+.pz-statchart .pz-value .pz-sub { margin-left: 8px; font-weight: 400; }
+.pz-stat { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; min-width: 0; min-height: 0; flex: 1; }
+/* the sparkline takes what height is left, up to 24px, so the value is never cut off */
+.pz-spark { width: 100%; flex: 1 1 0; min-height: 0; max-height: 24px; }
 
 /* gauge */
 .pz-gaugepanel .pz-body { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; text-align: center; }
