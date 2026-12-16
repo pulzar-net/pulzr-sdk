@@ -133,6 +133,10 @@ import '@pulzr/sdk/board.css';
 renderBoard(document.querySelector('#board')!, board, { uPlot, skip: ['PulzrEmbedPanel'] });
 ```
 
+A board whose devices have stopped reporting can be served with
+`offline: { title: 'System maintenance', text: '…' }` and no data: it is drawn
+as its panels' outlines under that notice.
+
 ## Agents
 
 ```ts

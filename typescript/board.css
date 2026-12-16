@@ -146,6 +146,19 @@
 @keyframes pz-pulse { 50% { opacity: 0.6; } }
 @media (prefers-reduced-motion: reduce) { .pz-bone { animation: none; } }
 
+/* offline: the board's outlines, still, under a notice */
+.pz-offline { position: relative; }
+.pz-offline .pz-bone { animation: none; opacity: 0.25; }
+.pz-notice { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--pz-gap); }
+.pz-notice-card {
+  display: grid; gap: 4px; max-width: 34ch; text-align: center;
+  padding: var(--pz-pad) calc(var(--pz-pad) * 1.5);
+  background: var(--pz-panel); color: var(--pz-ink);
+  border: var(--pz-border-width) solid var(--pz-border); border-radius: var(--pz-radius);
+}
+.pz-notice-title { font: var(--pz-title-weight) calc(var(--pz-title-size) + 2px) var(--pz-title-font); }
+.pz-notice-text { color: var(--pz-muted); font-size: 13px; line-height: 1.4; }
+
 /* narrow: small panels two to a row, the rest full width, in board order */
 @container (max-width: 640px) {
   .pz-panel { grid-column: span var(--wn); grid-row: span var(--h); }

@@ -23,9 +23,9 @@
  *
  * Nothing here imports the client, so this module runs on its own in a page.
  */
-import type { BoardPanel, BoardPlace, BoardSeries, ResolvedBoard } from './resources/dashboards.js';
+import type { BoardNotice, BoardPanel, BoardPlace, BoardSeries, ResolvedBoard } from './resources/dashboards.js';
 
-export type { BoardPanel, BoardPlace, BoardSeries, ResolvedBoard } from './resources/dashboards.js';
+export type { BoardNotice, BoardPanel, BoardPlace, BoardSeries, ResolvedBoard } from './resources/dashboards.js';
 
 /** Draws one panel's body; return false to leave the panel out. */
 export type PanelRenderer = (panel: BoardPanel, body: HTMLElement, ctx: RenderContext) => void | false;
@@ -426,6 +426,11 @@ export function renderBoard(container: HTMLElement, board: ResolvedBoard, option
     && !(options.skip ?? []).some((s) => s === p.key || s === p.kind)
     && (!options.only || options.only.some((s) => s === p.key || s === p.kind))
     && Boolean(options.renderers?.[p.key] ?? options.renderers?.[p.kind] ?? DRAW[p.kind]);
+  if (board.offline) {
+    const places = board.panels.filter(picked).map((p) => p.layout);
+    renderNotice(container, board.offline, places.length ? places : undefined);
+    return { destroy() { live.delete(container); } };
+  }
   const drawn: Array<{ panel: BoardPanel; node: HTMLElement }> = [];
   for (const panel of board.panels.filter(picked)) {
     const node = el('section', `pz-panel pz-${panel.kind.replace(/^Pulzr/, '').toLowerCase()}`);
@@ -452,15 +457,39 @@ export function renderBoard(container: HTMLElement, board: ResolvedBoard, option
   return handle;
 }
 
-/** Placeholders shaped like a board's first panels while its data loads. */
-export function renderSkeleton(container: HTMLElement, places: BoardPlace[] = [{ x: 0, y: 0, w: 24, h: 8 }, { x: 0, y: 8, w: 24, h: 8 }]): void {
-  live.get(container)?.destroy();
-  const root = el('div', 'pz-board pz-loading');
-  root.setAttribute('aria-hidden', 'true');
+const FIRST_PANELS: BoardPlace[] = [{ x: 0, y: 0, w: 24, h: 8 }, { x: 0, y: 8, w: 24, h: 8 }];
+
+function bones(className: string, places: BoardPlace[]): HTMLElement {
+  const root = el('div', className);
   for (const p of reflow(places)) {
     const node = el('div', 'pz-panel pz-bone');
+    node.setAttribute('aria-hidden', 'true');
     node.style.cssText = `--x:${p.x + 1};--y:${p.y + 1};--w:${p.w};--h:${p.h};--wn:${p.w <= 8 ? 12 : 24}`;
     root.append(node);
   }
+  return root;
+}
+
+/** Placeholders shaped like a board's first panels while its data loads. */
+export function renderSkeleton(container: HTMLElement, places: BoardPlace[] = FIRST_PANELS): void {
+  live.get(container)?.destroy();
+  const root = bones('pz-board pz-loading', places);
+  root.setAttribute('aria-hidden', 'true');
+  container.replaceChildren(root);
+}
+
+/** A board's outlines, still, under a notice: for a board with no live data
+ *  (its devices offline, under maintenance). `renderBoard` draws this for a
+ *  board whose `offline` is set. */
+export function renderNotice(container: HTMLElement, notice: BoardNotice = {}, places: BoardPlace[] = FIRST_PANELS): void {
+  live.get(container)?.destroy();
+  const root = bones('pz-board pz-offline', places);
+  const card = el('div', 'pz-notice-card');
+  card.setAttribute('role', 'status');
+  card.append(el('strong', 'pz-notice-title', notice.title ?? 'Offline'));
+  if (notice.text) card.append(el('span', 'pz-notice-text', notice.text));
+  const over = el('div', 'pz-notice');
+  over.append(card);
+  root.append(over);
   container.replaceChildren(root);
 }

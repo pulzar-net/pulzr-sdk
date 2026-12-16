@@ -39,6 +39,16 @@ export interface ResolvedBoard {
   panels: BoardPanel[];
   /** Set by a host serving an older copy after a failed refresh. */
   stale?: boolean;
+  /** Set by a host whose devices have stopped reporting: the board is drawn
+   *  as its panels' outlines under this notice, with no data. A host sends
+   *  the panels with empty `queries` then, so nothing old is shown. */
+  offline?: BoardNotice;
+}
+
+/** What `renderBoard` says over a board that has no live data. */
+export interface BoardNotice {
+  title?: string;
+  text?: string;
 }
 
 export interface TypeBoard { name: string; title?: string; spec: Record<string, any> }
