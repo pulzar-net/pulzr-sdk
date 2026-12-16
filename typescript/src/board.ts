@@ -193,7 +193,10 @@ const stat: PanelRenderer = (p, body, ctx) => {
 
 const gauge: PanelRenderer = (p, body, ctx) => {
   const spec = p.spec, f = spec.format ?? {}, band = bandOf(p), zones = spec.zones ?? {};
-  const s = lines(p)[0];
+  // `markers`: the queries (by index) drawn as an arrow on the dial, e.g. the outside reading, not as the value.
+  const marked = new Set<number>(spec.markers ?? []);
+  const ofQueries = (keep: boolean) => p.queries.flatMap((q, i) => marked.has(i) === keep ? (q?.series ?? []).filter((x) => !x.band) : []);
+  const s = ofQueries(false)[0];
   if (!s) return false;
   const min = spec.min ?? 0, max = spec.max ?? (f.unit === 'percent-decimal' ? 1 : 100);
   const frac = (v: number) => Math.min(1, Math.max(0, (v - min) / ((max - min) || 1)));
@@ -216,11 +219,26 @@ const gauge: PanelRenderer = (p, body, ctx) => {
     const [x0, y0] = pt(frac(v), 30), [x1, y1] = pt(frac(v), 47);
     g.append(svg('line', { x1: x0, y1: y0, x2: x1, y2: y1, stroke: ctx.css('--pz-ink'), 'stroke-width': 3, 'stroke-linecap': 'round' }));
   }
+  const marks = ofQueries(true).map((m) => ({ label: m.label, v: lastOf(m) })).filter((m): m is { label: string; v: number } => m.v != null);
+  const arrow = (fr: number) => {
+    // A small arrow just outside the scale, pointing in at the reading.
+    const t = Math.PI * fr, [tx, ty] = pt(fr, 44.5), [bx, by] = pt(fr, 51), dx = 3 * Math.sin(t), dy = -3 * Math.cos(t);
+    return svg('path', { class: 'pz-mark', d: `M${tx.toFixed(2)} ${ty.toFixed(2)}L${(bx + dx).toFixed(2)} ${(by + dy).toFixed(2)}L${(bx - dx).toFixed(2)} ${(by - dy).toFixed(2)}Z`, fill: ctx.css('--pz-muted') });
+  };
+  for (const m of marks) g.append(arrow(frac(m.v)));
+  if (marks.length) g.setAttribute('aria-label', [g.getAttribute('aria-label'), ...marks.map((m) => `${m.label} ${formatValue(m.v, f)}`)].join(', '));
   const zone = v == null || !band ? null : v < band[0] ? 'below' : v > band[1] ? 'above' : 'inside';
   const sub = el('div', 'pz-sub');
   if (zone) sub.append(dot(zoneColor(zone)), zones[zone]?.name ?? ({ below: 'Below', inside: 'In range', above: 'Above' } as Record<string, string>)[zone]!);
   if (band) sub.append(`${zone ? ' · ' : ''}${formatValue(band[0], f)}–${formatValue(band[1], f)}`);
   body.append(g, el('div', 'pz-value', formatValue(v, f)), sub);
+  for (const m of marks) {
+    const key = el('div', 'pz-sub pz-mark-key');
+    const glyph = svg('svg', { viewBox: '0 0 8 8', 'aria-hidden': 'true' });
+    glyph.append(svg('path', { d: 'M1 1H7L4 7Z', fill: ctx.css('--pz-muted') }));
+    key.append(glyph, `${m.label} ${formatValue(m.v, f)}`);
+    body.append(key);
+  }
 };
 
 const statePanel: PanelRenderer = (p, body, ctx) => {
