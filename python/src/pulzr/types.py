@@ -90,6 +90,7 @@ class Quantity(TypedDict, total=False):
     id: str
     label: str
     unit: Optional[str]
+    senml: str
     kind: str
     description: str
     units: List[str]

@@ -171,6 +171,8 @@ export interface Quantity {
   id: string;
   label: string;
   unit: string;
+  /** The unit's IANA SenML symbol (`Cel` for °C); empty where there is none. */
+  senml: string;
   kind: 'number' | 'boolean';
   description: string;
   units: string[];
