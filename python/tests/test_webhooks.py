@@ -1,9 +1,10 @@
 """Signature verification against the vectors the server's own code made.
 
 sdk/fixtures/webhook-signatures.json is generated from shared/events.py
-(`sign` for the header, `verify` for the expected answer), so a pass here
-means this SDK agrees with what net-api actually sends, not with a reading
-of the docs.
+(`sign` for the headers, `verify` for the expected answer), so a pass here
+means this SDK agrees with what event-dispatch actually sends, not with a
+reading of the docs: the Standard Webhooks headers, and `Pulzr-Signature`
+alone for the fallback.
 """
 
 from __future__ import annotations
@@ -12,6 +13,10 @@ import base64
 import json
 import os
 import unittest
+from datetime import datetime, timezone
+from email.message import Message
+
+from standardwebhooks import Webhook
 
 import pulzr
 from pulzr import webhooks
@@ -21,57 +26,101 @@ FIXTURES = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 
                         'webhook-signatures.json')
 
 
-def load_cases():
+def load():
     with open(FIXTURES, encoding='utf-8') as f:
         return json.load(f)
 
 
+def named(name):
+    return next(c for c in load()['cases'] if c['name'] == name)
+
+
+def body(case):
+    return base64.b64decode(case['bodyBase64'])
+
+
 class Vectors(unittest.TestCase):
+    def test_the_fixtures_name_these_headers(self):
+        fixture = load()
+        self.assertEqual(fixture['headers'], {
+            'id': webhooks.WEBHOOK_ID_HEADER, 'timestamp': webhooks.WEBHOOK_TIMESTAMP_HEADER,
+            'signature': webhooks.WEBHOOK_SIGNATURE_HEADER, 'legacy': webhooks.SIGNATURE_HEADER})
+        self.assertGreaterEqual(len(fixture['cases']), 24)
+
     def test_every_case(self):
-        fixture = load_cases()
-        self.assertEqual(fixture['header'], webhooks.SIGNATURE_HEADER)
-        self.assertGreaterEqual(len(fixture['cases']), 14)
-        for case in fixture['cases']:
+        for case in load()['cases']:
             with self.subTest(case['name']):
-                body = base64.b64decode(case['bodyBase64'])
-                got = webhooks.verify_signature(case['secret'], body, case['header'],
+                got = webhooks.verify_signature(case['secret'], body(case), case['headers'],
                                                 tolerance=case['tolerance'], now=case['now'])
                 self.assertIs(got, case['valid'], case['note'])
 
     def test_every_case_with_a_rotation_pair(self):
         # A receiver holding two secrets accepts whatever either accepts.
         other = 'whsec_' + '00' * 24
-        for case in load_cases()['cases']:
+        for case in load()['cases']:
             with self.subTest(case['name']):
-                body = base64.b64decode(case['bodyBase64'])
-                got = webhooks.verify_signature([other, case['secret']], body, case['header'],
+                got = webhooks.verify_signature([other, case['secret']], body(case), case['headers'],
                                                 tolerance=case['tolerance'], now=case['now'])
                 self.assertIs(got, case['valid'])
 
+    def test_every_case_from_a_framework_header_object(self):
+        # http.server's headers: a Message, case-insensitive, str bodies.
+        for case in load()['cases']:
+            with self.subTest(case['name']):
+                message = Message()
+                for k, v in case['headers'].items():
+                    message[k] = v
+                got = webhooks.verify_signature(case['secret'], body(case).decode(), message,
+                                                tolerance=case['tolerance'], now=case['now'])
+                self.assertIs(got, case['valid'])
+
+    def test_the_old_call_with_the_header_value(self):
+        # verify_signature(secret, body, request.headers.get('Pulzr-Signature'))
+        case = named('legacy-valid')
+        header = case['headers'][webhooks.SIGNATURE_HEADER]
+        self.assertTrue(webhooks.verify_signature(case['secret'], body(case), header, now=case['now']))
+        self.assertFalse(webhooks.verify_signature(case['secret'], body(case), header, now=case['now'] + 301))
+
+    def test_the_spec_library_agrees(self):
+        # What a receiver using standardwebhooks directly would conclude, at
+        # the delivery's own time (its verify reads the wall clock).
+        case = named('both-schemes')
+        timestamp = int(case['headers'][webhooks.WEBHOOK_TIMESTAMP_HEADER])
+        expected = Webhook(case['secret']).sign(case['headers'][webhooks.WEBHOOK_ID_HEADER],
+                                                datetime.fromtimestamp(timestamp, timezone.utc),
+                                                body(case))
+        self.assertEqual(case['headers'][webhooks.WEBHOOK_SIGNATURE_HEADER], expected)
+
     def test_construct_event(self):
-        case = next(c for c in load_cases()['cases'] if c['name'] == 'valid')
-        body = base64.b64decode(case['bodyBase64'])
-        event = webhooks.construct_event(case['secret'], body, case['header'], now=case['now'])
+        case = named('valid')
+        event = webhooks.construct_event(case['secret'], body(case), case['headers'], now=case['now'])
         self.assertEqual(event['type'], 'uplink.received')
         self.assertEqual(event['subject'], 'a84041000181c061')
 
     def test_construct_event_refuses(self):
-        case = next(c for c in load_cases()['cases'] if c['name'] == 'tampered-body')
-        with self.assertRaises(pulzr.SignatureVerificationError):
-            webhooks.construct_event(case['secret'], base64.b64decode(case['bodyBase64']),
-                                     case['header'], now=case['now'])
+        for name in ('tampered-body', 'no-fallback-past-a-bad-standard-signature', 'no-headers'):
+            case = named(name)
+            with self.subTest(name), self.assertRaises(pulzr.SignatureVerificationError):
+                webhooks.construct_event(case['secret'], body(case), case['headers'], now=case['now'])
 
-    def test_sign_matches_the_server(self):
-        case = next(c for c in load_cases()['cases'] if c['name'] == 'rotation-old-secret')
-        body = base64.b64decode(case['bodyBase64'])
-        timestamp = int(case['header'].split(',')[0][2:])
+    def test_signed_headers_match_the_server(self):
+        case = named('rotation-old-secret')
+        rotated = named('legacy-rotation-old-secret')
+        timestamp = int(case['headers'][webhooks.WEBHOOK_TIMESTAMP_HEADER])
         new = 'whsec_' + '1f' * 24
-        self.assertEqual(webhooks.sign([new, case['secret']], body, timestamp), case['header'])
+        made = webhooks.signed_headers([new, case['secret']], body(case),
+                                       case['headers'][webhooks.WEBHOOK_ID_HEADER], timestamp)
+        self.assertEqual(made, {**case['headers'], **rotated['headers']})
+        self.assertEqual(webhooks.sign([new, case['secret']], body(case), timestamp),
+                         rotated['headers'][webhooks.SIGNATURE_HEADER])
 
     def test_garbage_is_false_not_an_exception(self):
-        for header in (None, '', 't=', 'v1=ab,t=1', 't=1,v1=é', ',,,'):
-            with self.subTest(header):
-                self.assertFalse(webhooks.verify_signature('whsec_x', b'{}', header, now=1))
+        for headers in (None, '', 't=', 'v1=ab,t=1', 't=1,v1=é', ',,,', {},
+                        {'webhook-id': 'x', 'webhook-timestamp': '1', 'webhook-signature': 'v1,é'},
+                        {'webhook-id': 'x', 'webhook-timestamp': '1e3', 'webhook-signature': 'v1,a'},
+                        {'webhook-id': 'x', 'webhook-timestamp': '1', 'webhook-signature': ''}):
+            with self.subTest(headers):
+                self.assertFalse(webhooks.verify_signature('whsec_x', b'{}', headers, now=1))
 
     def test_top_level_names(self):
         self.assertIs(pulzr.verify_signature, webhooks.verify_signature)

@@ -59,7 +59,10 @@ until caught up; `client.events.list(before="now")` is the newest page.
 
 ## Verifying webhooks
 
-Verify the raw body bytes, before parsing them.
+Deliveries are signed to the [Standard Webhooks](https://www.standardwebhooks.com)
+spec (`webhook-id`, `webhook-timestamp`, `webhook-signature`); the SDK checks
+them with the spec's own `standardwebhooks` library. Pass the request's headers
+and the raw body bytes, before parsing them.
 
 ```python
 import pulzr
@@ -71,18 +74,24 @@ SECRET = "whsec_..."  # shown once, when the webhook is created
 @app.post("/pulzr")
 def receive():
     try:
-        event = pulzr.webhooks.construct_event(
-            SECRET, request.get_data(), request.headers.get("Pulzr-Signature"))
+        event = pulzr.webhooks.construct_event(SECRET, request.get_data(), request.headers)
     except pulzr.SignatureVerificationError:
         abort(400)
-    # Delivery is at least once: deduplicate on event["id"].
+    # Delivery is at least once: deduplicate on event["id"] (also webhook-id).
     handle(event)
     return "", 204
 ```
 
 During a secret rotation both secrets sign each delivery for 24 hours; pass
-both while you redeploy: `construct_event([new, old], body, header)`.
-`pulzr.webhooks.verify_signature(...)` returns a bool instead of raising.
+both while you redeploy: `construct_event([new, old], body, headers)`.
+`pulzr.webhooks.verify_signature(...)` returns a bool instead of raising, and
+`pulzr.webhooks.signed_headers(secret, body, event_id)` signs a body as Pulzr
+does, for testing a receiver.
+
+Until 30 June 2027 deliveries also carry the older `Pulzr-Signature` header,
+and a delivery with only that one is still verified with it, as is the old
+call passing its value (`construct_event(SECRET, body, request.headers.get("Pulzr-Signature"))`).
+The next major version drops both.
 
 ## Devices
 

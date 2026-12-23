@@ -69,7 +69,7 @@ Pass `signal` to stop it. Delivery is at-least-once across all transports: dedup
 
 ## Webhooks
 
-Verify against the raw body exactly as received. A body parsed and re-serialized will not verify.
+Deliveries are signed to the [Standard Webhooks](https://www.standardwebhooks.com) spec (`webhook-id`, `webhook-timestamp`, `webhook-signature`); the SDK checks them with the spec's own `standardwebhooks` library. Pass the request's headers and the raw body exactly as received. A body parsed and re-serialized will not verify.
 
 Express:
 
@@ -81,7 +81,7 @@ const app = express();
 
 app.post('/pulzr', express.raw({ type: 'application/json' }), async (req, res) => {
   try {
-    const event = await constructEvent(process.env.PULZR_WEBHOOK_SECRET!, req.body, req.get('Pulzr-Signature'));
+    const event = await constructEvent(process.env.PULZR_WEBHOOK_SECRET!, req.body, req.headers);
     if (event.type === 'uplink.received') console.log(event.data.readings);
     res.sendStatus(204);
   } catch (error) {
@@ -98,7 +98,7 @@ import { verifyWebhook } from '@pulzr/sdk';
 
 export async function POST(request: Request) {
   const body = await request.text();
-  const ok = await verifyWebhook(process.env.PULZR_WEBHOOK_SECRET!, body, request.headers.get('Pulzr-Signature') ?? '');
+  const ok = await verifyWebhook(process.env.PULZR_WEBHOOK_SECRET!, body, request.headers);
   if (!ok) return new Response('bad signature', { status: 400 });
   const event = JSON.parse(body);
   // ...
@@ -107,6 +107,8 @@ export async function POST(request: Request) {
 ```
 
 The signature is rejected more than 300 s from the receiver's clock (`tolerance` changes it). During the 24 hours after a secret is rotated, pass both secrets as an array; either verifies. Any 2xx is success; 410 disables the webhook.
+
+Until 30 June 2027 deliveries also carry the older `Pulzr-Signature` header, and a delivery with only that one is still verified with it, as is the old call passing its value (`req.get('Pulzr-Signature')`). The next major version drops both.
 
 ## Onboarding
 

@@ -89,7 +89,7 @@ class ServerError(PulzrError):
 
 
 class SignatureVerificationError(ValueError):
-    """A webhook delivery whose `Pulzr-Signature` does not verify."""
+    """A webhook delivery whose signature does not verify."""
 
 
 _BY_STATUS: Dict[int, Type[PulzrError]] = {

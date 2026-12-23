@@ -15,12 +15,15 @@ export {
 export {
   verifyWebhook,
   constructEvent,
+  WEBHOOK_ID_HEADER,
+  WEBHOOK_TIMESTAMP_HEADER,
+  WEBHOOK_SIGNATURE_HEADER,
   SIGNATURE_HEADER,
   EVENT_ID_HEADER,
   EVENT_TYPE_HEADER,
   TOLERANCE_SECONDS,
 } from './webhooks.js';
-export type { RawBody, VerifyOptions } from './webhooks.js';
+export type { RawBody, VerifyOptions, WebhookHeaders } from './webhooks.js';
 export { API_VERSION, EVENT_TYPES } from './events.js';
 export type {
   AnyEvent,
