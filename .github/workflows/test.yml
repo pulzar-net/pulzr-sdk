@@ -27,7 +27,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
-      - run: pip install httpx tenacity pyyaml
+      # The package itself, for its dependencies (pyproject.toml), and PyYAML
+      # for test_cli.py's spec fixture.
+      - run: pip install . pyyaml
       - run: python -m unittest discover -s tests -v
         env:
           PYTHONPATH: src

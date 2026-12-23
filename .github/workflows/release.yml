@@ -35,7 +35,9 @@ jobs:
         run: |
           version=$(python -c "import re; print(re.search(r\"__version__ = '([^']+)'\", open('src/pulzr/_version.py').read()).group(1))")
           test "python-v$version" = "$GITHUB_REF_NAME" || { echo "::error::$GITHUB_REF_NAME, but the package says $version"; exit 1; }
-      - run: pip install httpx tenacity pyyaml build
+      # The package itself, for its dependencies (pyproject.toml), and PyYAML
+      # for test_cli.py's spec fixture.
+      - run: pip install . pyyaml build
       - run: python -m unittest discover -s tests
         env:
           PYTHONPATH: src
