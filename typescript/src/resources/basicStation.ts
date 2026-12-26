@@ -6,22 +6,14 @@
  * them again. Both, and `rotate` and `revoke`, need gateways:write and
  * org:admin; `status` needs gateways:read.
  */
+
+import type { Answer } from '../core.js';
 import type { Core } from '../core.js';
-import { seg } from '../util.js';
 
 type Opts = { signal?: AbortSignal };
 export type BasicStationAuth = 'token' | 'certificate';
 
-export interface BasicStationBundle {
-  gatewayId: string;
-  auth: BasicStationAuth;
-  cupsUri: string;
-  lnsUri: string;
-  /** File name to contents, as installed on the gateway. */
-  files: Record<string, string>;
-  signingKey: { crc: number; file: string } | null;
-  versions: { cups: number; tc: number };
-}
+export type BasicStationBundle = Answer<'/api/v1/gateways/{gatewayId}/basic-station/setup', 'post'>;
 
 export interface BasicStationCredential {
   version: number;
@@ -33,39 +25,26 @@ export interface BasicStationCredential {
   pending: Omit<BasicStationCredential, 'pending'> | null;
 }
 
-export interface BasicStationStatus {
-  gatewayId: string;
-  operator: 'customer' | 'parkeze';
-  auth: BasicStationAuth;
-  state: 'active' | 'rotating' | 'revoked';
-  cupsUri: string;
-  lnsUri: string;
-  connection: { state: 'connected' | 'disconnected' | 'never'; since: string | null; peer: string | null };
-  lastCheckIn: string | null;
-  station: { version: string | null; model: string | null; package: string | null } | null;
-  credentials: { cups: BasicStationCredential | null; tc: BasicStationCredential | null };
-  rotation: { requestedAt: string; requestedBy: string | null } | null;
-  revokedAt: string | null;
-}
+export type BasicStationStatus = Answer<'/api/v1/gateways/{gatewayId}/basic-station', 'get'>;
 
 export class BasicStation {
   constructor(private readonly core: Core) {}
 
   /** Add a Basics Station gateway to the org and issue its bundle. */
-  register(gatewayId: string, name: string, options: Opts & { auth?: BasicStationAuth } = {}): Promise<BasicStationBundle & { name: string }> {
+  register(gatewayId: string, name: string, options: Opts & { auth?: BasicStationAuth } = {}): Promise<Answer<'/api/v1/gateways/basic-station', 'post'>> {
     const { auth = 'token', ...opts } = options;
-    return this.core.request('POST', '/api/v1/gateways/basic-station', { ...opts, body: { gatewayId, name, auth } });
+    return this.core.call('post', '/api/v1/gateways/basic-station', undefined, { ...opts, body: { gatewayId, name, auth } });
   }
 
   /** LNS connection, last CUPS check-in, and each credential's version. */
   status(gatewayId: string, opts: Opts = {}): Promise<BasicStationStatus> {
-    return this.core.request('GET', `/api/v1/gateways/${seg(gatewayId)}/basic-station`, opts);
+    return this.core.call('get', '/api/v1/gateways/{gatewayId}/basic-station', { gatewayId }, opts);
   }
 
   /** A new bundle for a gateway holding no working credentials. */
   setup(gatewayId: string, options: Opts & { auth?: BasicStationAuth } = {}): Promise<BasicStationBundle> {
     const { auth, ...opts } = options;
-    return this.core.request('POST', `/api/v1/gateways/${seg(gatewayId)}/basic-station/setup`, {
+    return this.core.call('post', '/api/v1/gateways/{gatewayId}/basic-station/setup', { gatewayId }, {
       ...opts,
       body: auth ? { auth } : {},
     });
@@ -73,12 +52,12 @@ export class BasicStation {
 
   /** New credentials over CUPS at the next check-in; the old work until the gateway uses the new. */
   rotate(gatewayId: string, opts: Opts = {}): Promise<BasicStationStatus> {
-    return this.core.request('POST', `/api/v1/gateways/${seg(gatewayId)}/basic-station/rotate`, opts);
+    return this.core.call('post', '/api/v1/gateways/{gatewayId}/basic-station/rotate', { gatewayId }, opts);
   }
 
   /** Refuse every credential the gateway holds. `confirm` is its EUI. */
   revoke(gatewayId: string, confirm: string, opts: Opts = {}): Promise<BasicStationStatus> {
-    return this.core.request('POST', `/api/v1/gateways/${seg(gatewayId)}/basic-station/revoke`, {
+    return this.core.call('post', '/api/v1/gateways/{gatewayId}/basic-station/revoke', { gatewayId }, {
       ...opts,
       body: { confirm },
     });

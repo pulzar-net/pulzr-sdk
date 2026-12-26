@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Optional, Type
 
-import httpx
+import httpx2
 
 __all__ = [
     'PulzrError',
@@ -103,7 +103,7 @@ _BY_STATUS: Dict[int, Type[PulzrError]] = {
 }
 
 
-def from_response(response: httpx.Response) -> PulzrError:
+def from_response(response: httpx2.Response) -> PulzrError:
     """The exception for a failed response. The body must already be read."""
     try:
         body: Any = response.json()

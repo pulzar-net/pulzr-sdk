@@ -1,0 +1,20 @@
+# src/pulzr/openapi is made from net-api's OpenAPI document by
+# openapi-python-client (the version in pyproject.toml's generate group):
+#
+#   openapi-python-client generate --path ../../net-api/openapi/openapi.yaml \
+#     --config openapi-python-client.yaml --meta none \
+#     --output-path src/pulzr/openapi --overwrite
+#
+# CI makes it again and fails on a difference.
+package_name_override: openapi
+literal_enums: true
+# Files the API answers with come back as a File (its bytes).
+content_type_overrides:
+  application/pdf: application/octet-stream
+  application/vnd.tcpdump.pcap: application/octet-stream
+  application/yaml: application/octet-stream
+  image/jpeg: application/octet-stream
+  image/png: application/octet-stream
+post_hooks:
+  - ruff check . --fix-only --select I,F401 --quiet
+  - ruff format . --quiet

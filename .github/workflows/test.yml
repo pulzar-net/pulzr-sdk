@@ -16,9 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # GitHub's current image has no 3.9 (end of life); the platform
-        # repo's sdk workflow still tests it on its own runner.
-        python: ['3.10', '3.13']
+        python: ['3.11', '3.14']
     defaults:
       run:
         working-directory: python

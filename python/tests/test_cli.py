@@ -30,7 +30,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
 
-import httpx
+import httpx2
 
 from pulzr.cli import commands, run
 from pulzr.cli import spec as spec_module
@@ -70,7 +70,7 @@ class Base(unittest.TestCase):
         script = Scripted(replies)
         out, err, slept = io.StringIO(), io.StringIO(), []
         code = run(list(argv), env=self.env(**(env or {})), stdin=Stdin(stdin, tty),
-                   stdout=out, stderr=err, transport=httpx.MockTransport(script),
+                   stdout=out, stderr=err, transport=httpx2.MockTransport(script),
                    sleep=slept.append)
         return SimpleNamespace(code=code, out=out.getvalue(), err=err.getvalue(),
                                requests=script.requests, slept=slept)
@@ -562,7 +562,7 @@ class Api(Base):
 
     def test_non_json_response_printed_as_is(self):
         r = self.cli('api', 'getOpenApiYaml', env={'PULZR_API_KEY': KEY},
-                     replies=[spec_reply(), httpx.Response(200, text='openapi: 3.1.0\n',
+                     replies=[spec_reply(), httpx2.Response(200, text='openapi: 3.1.0\n',
                                                            headers={'Content-Type': 'application/yaml'})])
         self.assertEqual(r.code, 0, r.err)
         self.assertEqual(json.loads(r.out), 'openapi: 3.1.0\n')
@@ -592,13 +592,13 @@ class SpecCache(Base):
 
     def test_stale_copy_used_when_refresh_fails(self):
         self.cli('api', '--list', replies=[spec_reply()])
-        r = self.cli('api', '--list', '--refresh-spec', replies=[httpx.ConnectError('refused')])
+        r = self.cli('api', '--list', '--refresh-spec', replies=[httpx2.ConnectError('refused')])
         self.assertEqual(r.code, 0, r.err)
         self.assertIn('using the copy from', r.err)
         self.assertIn('getDevice', r.out)
 
     def test_no_copy_and_no_server_is_exit_1(self):
-        r = self.cli('api', '--list', replies=[httpx.ConnectError('refused')])
+        r = self.cli('api', '--list', replies=[httpx2.ConnectError('refused')])
         self.assertEqual(r.code, 1)
 
 

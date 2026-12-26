@@ -3,7 +3,6 @@ import { ConnectionError, PulzrError, RateLimitError, ServerError } from '../err
 import type { AnyEvent, EventType } from '../events.js';
 import { SSEDecoder, readSSE } from '../sse.js';
 import type { EventPage, EventQuery, EventTypeInfo } from '../types.js';
-import { seg } from '../util.js';
 
 export interface StreamOptions {
   types?: EventType[];
@@ -147,7 +146,9 @@ export class Events {
 
   /** One page of the log. `after` reads oldest first; `before` (or `now`) newest first. */
   list(query: EventQuery = {}, opts: { signal?: AbortSignal } = {}): Promise<EventPage> {
-    return this.core.request('GET', '/api/v1/events', { ...opts, query: { ...query } });
+    // The OpenAPI document types an event's data loosely; the AsyncAPI one,
+    // which AnyEvent is made from, types it by the event's kind.
+    return this.core.call('get', '/api/v1/events', undefined, { ...opts, query: { ...query } }) as Promise<EventPage>;
   }
 
   /**
@@ -166,11 +167,11 @@ export class Events {
   }
 
   get(id: string, opts: { signal?: AbortSignal } = {}): Promise<AnyEvent> {
-    return this.core.request('GET', `/api/v1/events/${seg(id)}`, opts);
+    return this.core.call('get', '/api/v1/events/{eventId}', { eventId: id }, opts) as Promise<AnyEvent>;
   }
 
   async types(opts: { signal?: AbortSignal } = {}): Promise<{ result: EventTypeInfo[]; apiVersion: string }> {
-    return this.core.request('GET', '/api/v1/events/types', opts);
+    return this.core.call('get', '/api/v1/events/types', undefined, opts) as Promise<{ result: EventTypeInfo[]; apiVersion: string }>;
   }
 
   /** See EventStream. Nothing is requested until iteration starts. */

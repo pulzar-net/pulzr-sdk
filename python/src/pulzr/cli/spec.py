@@ -29,7 +29,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional
 
-import httpx
+import httpx2
 
 from .._version import __version__
 from ..errors import APIConnectionError, PulzrError, from_response
@@ -60,7 +60,7 @@ def cache_file(config_dir: Path, base_url: str) -> Path:
 
 
 def load(base_url: str, config_dir: Path, *, refresh: bool = False,
-         transport: Optional[httpx.BaseTransport] = None,
+         transport: Optional[httpx2.BaseTransport] = None,
          warn: Callable[[str], None] = lambda message: None,
          now: Callable[[], float] = time.time) -> Dict[str, Any]:
     path = cache_file(config_dir, base_url)
@@ -79,16 +79,16 @@ def load(base_url: str, config_dir: Path, *, refresh: bool = False,
     return spec
 
 
-def fetch(base_url: str, transport: Optional[httpx.BaseTransport] = None) -> Dict[str, Any]:
+def fetch(base_url: str, transport: Optional[httpx2.BaseTransport] = None) -> Dict[str, Any]:
     # Unauthenticated on the server, so no key is sent: `pulzr api --list`
     # works before login, and the key is not handed to anything that does
     # not need it.
     headers = {'User-Agent': f'pulzr-cli/{__version__}', 'Accept': 'application/json'}
-    with httpx.Client(base_url=base_url, headers=headers, timeout=30.0,
+    with httpx2.Client(base_url=base_url, headers=headers, timeout=30.0,
                       transport=transport) as http:
         try:
             response = http.get(SPEC_PATH)
-        except httpx.TransportError as e:
+        except httpx2.TransportError as e:
             raise APIConnectionError(f'GET {SPEC_PATH}: {e.__class__.__name__}: {e}') from e
         if response.status_code >= 400:
             raise from_response(response)

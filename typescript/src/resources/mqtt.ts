@@ -19,7 +19,7 @@ export class Mqtt {
 
   /** Host, port, username and this org's topics. Needs `data:read`. */
   connection(opts: { signal?: AbortSignal } = {}): Promise<MqttConnection> {
-    return this.core.request('GET', '/api/v1/mqtt/connection', opts);
+    return this.core.call('get', '/api/v1/mqtt/connection', undefined, opts);
   }
 }
 

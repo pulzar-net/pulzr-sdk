@@ -6,7 +6,7 @@ import json
 import random
 from typing import Any, Generator, Iterable, Iterator, List, Optional, Union, cast
 
-import httpx
+import httpx2
 
 from .._client import path
 from .._sse import SSEDecoder
@@ -90,7 +90,7 @@ class EventStream:
         self.cursor: Optional[str] = cursor
         self._max_reconnects = max_reconnects
         self._retry_ms = _DEFAULT_RETRY_MS
-        self._response: Optional[httpx.Response] = None
+        self._response: Optional[httpx2.Response] = None
         self._closed = False
         self._iterator = self._run()
 
@@ -112,7 +112,7 @@ class EventStream:
         if self._response is not None:
             self._response.close()
 
-    def _open(self) -> httpx.Response:
+    def _open(self) -> httpx2.Response:
         # The cursor rides in Last-Event-ID, which the server prefers over
         # `after`, so a reconnect cannot be sent with a stale `after` too.
         headers = {'Accept': 'text/event-stream'}
@@ -161,7 +161,7 @@ class EventStream:
                             # other drop.
                             break
                         # Any other named event is newer than this SDK.
-                except httpx.TransportError:
+                except httpx2.TransportError:
                     pass
                 finally:
                     if decoder.retry is not None:

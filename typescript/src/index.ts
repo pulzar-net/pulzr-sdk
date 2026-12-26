@@ -1,5 +1,6 @@
 export { PulzrClient } from './client.js';
-export type { ClientOptions, FetchLike, QueryValue, RequestOptions, Core } from './core.js';
+export type { Answer, ClientOptions, Core, FetchLike, Method, PathOf, QueryValue, RequestOptions } from './core.js';
+export type { components, operations, paths } from './openapi.js';
 export {
   PulzrError,
   AuthenticationError,

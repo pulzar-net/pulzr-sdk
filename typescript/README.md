@@ -139,6 +139,20 @@ A board whose devices have stopped reporting can be served with
 `offline: { title: 'System maintenance', text: '…' }` and no data: it is drawn
 as its panels' outlines under that notice.
 
+## Any operation
+
+Every operation in the [API reference](https://app.pulzr.net/docs/api) can be
+called by its path, typed from the API's OpenAPI document, with the client's
+key, retries and errors:
+
+```ts
+import type { Answer } from '@pulzr/sdk';
+
+const groups = await client.http.call('get', '/api/v1/multicast-groups');
+const device = await client.http.call('get', '/api/v1/data/devices/{devEui}', { devEui: 'a84041000181c061' });
+type Device = Answer<'/api/v1/data/devices/{devEui}', 'get'>;
+```
+
 ## Agents
 
 ```ts

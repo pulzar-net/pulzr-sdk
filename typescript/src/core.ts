@@ -1,4 +1,6 @@
+import createClient, { type Client } from 'openapi-fetch';
 import { ConnectionError, PulzrError, errorFromResponse, parseRetryAfter } from './errors.js';
+import type { paths } from './openapi.js';
 
 export type FetchLike = (input: string, init: RequestInit) => Promise<Response>;
 
@@ -61,6 +63,38 @@ function abortReason(signal: AbortSignal): unknown {
   return signal.reason ?? new DOMException('The operation was aborted.', 'AbortError');
 }
 
+export type Method = 'get' | 'put' | 'post' | 'delete' | 'patch';
+
+/** A path of the API that answers `M`. */
+export type PathOf<M extends Method> = {
+  [P in keyof paths]: paths[P] extends Record<M, infer Op> ? (Op extends undefined | never ? never : P) : never;
+}[keyof paths];
+
+type Success = 200 | 201 | 202 | 203 | 204 | 206;
+type JsonOf<R> = R extends { content: { 'application/json': infer J } } ? J : undefined;
+
+/** What an operation answers when it succeeds, as the API's document says. */
+export type Answer<P extends keyof paths, M extends Method> = M extends keyof paths[P]
+  ? paths[P][M] extends { responses: infer R }
+    ? JsonOf<R[Extract<keyof R, Success>]>
+    : never
+  : never;
+
+/** Query values as the API reads them: a list is one comma-joined value, and
+ *  null or undefined leaves the parameter out. */
+export function queryString(query?: Record<string, QueryValue>): string {
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query ?? {})) {
+    if (value === undefined || value === null) continue;
+    if (Array.isArray(value)) {
+      if (value.length) params.set(key, value.join(','));
+    } else {
+      params.set(key, String(value));
+    }
+  }
+  return params.toString();
+}
+
 export class Core {
   readonly baseUrl: string;
   readonly maxRetries: number;
@@ -68,6 +102,8 @@ export class Core {
   private readonly org: string | undefined;
   private readonly fetchImpl: FetchLike;
   private readonly timeoutMs: number | undefined;
+  /** The API's operations, typed from its OpenAPI document (src/openapi.ts). */
+  readonly api: Client<paths>;
 
   constructor(options: ClientOptions) {
     if (!options || typeof options.apiKey !== 'string' || options.apiKey === '') {
@@ -83,20 +119,65 @@ export class Core {
     }
     // Wrapped so a browser's fetch is never called with `this` set to the client.
     this.fetchImpl = options.fetch ?? ((input, init) => globalThis.fetch(input, init));
+    this.api = createClient<paths>({
+      baseUrl: this.baseUrl,
+      querySerializer: (query) => queryString(query as Record<string, QueryValue>),
+    });
   }
 
   url(path: string, query?: Record<string, QueryValue>): string {
-    const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(query ?? {})) {
-      if (value === undefined || value === null) continue;
-      if (Array.isArray(value)) {
-        if (value.length) params.set(key, value.join(','));
-      } else {
-        params.set(key, String(value));
-      }
-    }
-    const qs = params.toString();
+    const qs = queryString(query);
     return `${this.baseUrl}${path}${qs ? `?${qs}` : ''}`;
+  }
+
+  /**
+   * One operation of the API by its path in the document, its path
+   * parameters filled in: JSON in, the answer the document gives out. 204
+   * resolves to undefined. Sent by `send`, with its retries, timeout and
+   * errors.
+   */
+  async call<M extends Method, P extends PathOf<M>>(
+    method: M,
+    path: P,
+    pathParams?: Record<string, string | number>,
+    options: RequestOptions = {},
+  ): Promise<Answer<P, M>> {
+    const send = (request: Request) => this.dispatch(request, options);
+    const init = {
+      params: { path: pathParams ?? {}, query: options.query ?? {} },
+      ...(options.body !== undefined ? { body: options.body } : {}),
+      fetch: send,
+    };
+    try {
+      const { data } = await (this.api.request as (m: string, p: string, i: unknown) => Promise<{ data?: unknown }>)(
+        method,
+        path,
+        init,
+      );
+      return data as Answer<P, M>;
+    } catch (error) {
+      if (error instanceof PulzrError || options.signal?.aborted) throw error;
+      throw new ConnectionError('The response could not be read', { cause: error });
+    }
+  }
+
+  /** openapi-fetch's request, sent through `send`: a 2xx comes back with its
+   *  body read (an empty one as no content), anything else is thrown. */
+  private async dispatch(request: Request, options: RequestOptions): Promise<Response> {
+    const body = request.body === null ? undefined : await request.text();
+    const { response, timer } = await this.send(request.method, request.url, { ...options, body }, true);
+    try {
+      const text = await response.text();
+      return new Response(text === '' ? null : text, {
+        status: text === '' ? 204 : response.status,
+        headers: response.headers,
+      });
+    } catch (error) {
+      if (options.signal?.aborted) throw error;
+      throw new ConnectionError('The response could not be read', { status: response.status, cause: error });
+    } finally {
+      timer.release();
+    }
   }
 
   headers(extra?: Record<string, string>, hasBody = false): Record<string, string> {
@@ -107,20 +188,6 @@ export class Core {
     if (this.org) headers['X-Active-Org'] = this.org;
     if (hasBody) headers['Content-Type'] = 'application/json';
     return { ...headers, ...extra };
-  }
-
-  /** JSON in, JSON out. 204 resolves to undefined. */
-  async request<T>(method: string, path: string, options: RequestOptions = {}): Promise<T> {
-    const { response, timer } = await this.send(method, path, options);
-    try {
-      const text = await response.text();
-      return (text === '' ? undefined : JSON.parse(text)) as T;
-    } catch (error) {
-      if (options.signal?.aborted) throw error;
-      throw new ConnectionError('The response could not be read', { status: response.status, cause: error });
-    } finally {
-      timer.release();
-    }
   }
 
   /** An open response whose body the caller reads, e.g. as SSE. */
@@ -143,13 +210,16 @@ export class Core {
     method: string,
     path: string,
     options: RequestOptions,
+    serialized = false,
   ): Promise<{ response: Response; timer: Timer }> {
-    const url = this.url(path, options.query);
+    // `serialized`: `path` is the whole URL and `body` the JSON text already,
+    // as openapi-fetch built them.
+    const url = serialized ? path : this.url(path, options.query);
     const hasBody = options.body !== undefined;
     const init: RequestInit = {
       method,
       headers: this.headers(options.headers, hasBody),
-      ...(hasBody ? { body: JSON.stringify(options.body) } : {}),
+      ...(hasBody ? { body: serialized ? (options.body as string) : JSON.stringify(options.body) } : {}),
     };
     const retries = IDEMPOTENT.has(method) ? (options.maxRetries ?? this.maxRetries) : 0;
 

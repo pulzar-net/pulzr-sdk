@@ -1,20 +1,18 @@
 import type { Core } from '../core.js';
 import type { CodecVersion, DeployResult, DeviceType, QuantityMapping } from '../types.js';
-import { seg } from '../util.js';
 
 export class DeviceTypes {
   constructor(private readonly core: Core) {}
 
   /** This org's types and the ones Pulzr publishes. */
   async list(opts: { signal?: AbortSignal } = {}): Promise<DeviceType[]> {
-    const page = await this.core.request<{ result: DeviceType[] }>('GET', '/api/v1/device-types', opts);
+    const page = await this.core.call('get', '/api/v1/device-types', undefined, opts);
     return page.result;
   }
 
   /** Codec history, newest first. */
   async versions(deviceTypeId: string, opts: { signal?: AbortSignal } = {}): Promise<CodecVersion[]> {
-    const page = await this.core.request<{ result: CodecVersion[] }>(
-      'GET', `/api/v1/device-types/${seg(deviceTypeId)}/versions`, opts);
+    const page = await this.core.call('get', '/api/v1/device-types/{deviceTypeId}/versions', { deviceTypeId }, opts);
     return page.result;
   }
 
@@ -28,12 +26,12 @@ export class DeviceTypes {
     input: { deviceProfileId?: string; commit?: string } = {},
     opts: { signal?: AbortSignal } = {},
   ): Promise<DeployResult> {
-    return this.core.request('POST', `/api/v1/device-types/${seg(deviceTypeId)}/deploy`, { ...opts, body: input });
+    return this.core.call('post', '/api/v1/device-types/{deviceTypeId}/deploy', { deviceTypeId }, { ...opts, body: input });
   }
 
   /** Map fields to quantities; `null` removes a mapping. Org admin. */
   setQuantities(deviceTypeId: string, mapping: QuantityMapping, opts: { signal?: AbortSignal } = {}): Promise<DeviceType> {
-    return this.core.request('PUT', `/api/v1/device-types/${seg(deviceTypeId)}/quantities`, { ...opts, body: mapping });
+    return this.core.call('put', '/api/v1/device-types/{deviceTypeId}/quantities', { deviceTypeId }, { ...opts, body: mapping });
   }
 
   /**
@@ -46,6 +44,6 @@ export class DeviceTypes {
     aliases: Record<string, Record<string, string>> | null,
     opts: { signal?: AbortSignal } = {},
   ): Promise<DeviceType> {
-    return this.core.request('PATCH', `/api/v1/device-types/${seg(deviceTypeId)}`, { ...opts, body: { valueAliases: aliases } });
+    return this.core.call('patch', '/api/v1/device-types/{deviceTypeId}', { deviceTypeId }, { ...opts, body: { valueAliases: aliases } });
   }
 }

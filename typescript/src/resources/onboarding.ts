@@ -1,3 +1,4 @@
+import type { Answer } from '../core.js';
 import type { Core } from '../core.js';
 import type {
   CatalogHit,
@@ -21,12 +22,12 @@ export class Onboarding {
   /** Models this org can use without generating a decoder; with `q`, The
    *  Things Network's device repository too. */
   catalog(q?: string, opts: { signal?: AbortSignal } = {}): Promise<{ result: CatalogHit[]; repositoryError: string | null }> {
-    return this.core.request('GET', '/api/v1/onboarding/catalog', { ...opts, query: { q } });
+    return this.core.call('get', '/api/v1/onboarding/catalog', undefined, { ...opts, query: { q } });
   }
 
   /** The newest 50. */
   async sessions(opts: { signal?: AbortSignal } = {}): Promise<OnboardingSession[]> {
-    const page = await this.core.request<{ result: OnboardingSession[] }>('GET', '/api/v1/onboarding/sessions', opts);
+    const page = await this.core.call('get', '/api/v1/onboarding/sessions', undefined, opts);
     return page.result;
   }
 
@@ -41,16 +42,16 @@ export class Onboarding {
     const body: Record<string, unknown> = { ...input };
     if (input.datasheetPdf !== undefined) body.datasheetPdf = base64(input.datasheetPdf);
     if (input.labelPhoto !== undefined) body.labelPhoto = base64(input.labelPhoto);
-    return this.core.request('POST', '/api/v1/onboarding/sessions', { ...opts, body });
+    return this.core.call('post', '/api/v1/onboarding/sessions', undefined, { ...opts, body });
   }
 
   get(sessionId: string, opts: { signal?: AbortSignal } = {}): Promise<OnboardingSession> {
-    return this.core.request('GET', `/api/v1/onboarding/sessions/${seg(sessionId)}`, opts);
+    return this.core.call('get', '/api/v1/onboarding/sessions/{sessionId}', { sessionId }, opts);
   }
 
   /** Accept a `ready` decoder: creates the type, commit and device profile. Org admin. */
   accept(sessionId: string, input: OnboardingAccept = {}, opts: { signal?: AbortSignal } = {}): Promise<OnboardingSession> {
-    return this.core.request('POST', `/api/v1/onboarding/sessions/${seg(sessionId)}/accept`, { ...opts, body: input });
+    return this.core.call('post', '/api/v1/onboarding/sessions/{sessionId}/accept', { sessionId }, { ...opts, body: input });
   }
 
   /**
@@ -72,19 +73,19 @@ export class Onboarding {
     sessionId: string,
     input: OnboardingDevicesInput & { dryRun?: boolean },
     opts: { signal?: AbortSignal } = {},
-  ): Promise<DryRunResult | RegisterResult> {
+  ): Promise<Answer<'/api/v1/onboarding/sessions/{sessionId}/devices', 'post'>> {
     const body: Record<string, unknown> = { ...input };
     if (input.labelPhoto !== undefined) body.labelPhoto = base64(input.labelPhoto);
-    return this.core.request('POST', `/api/v1/onboarding/sessions/${seg(sessionId)}/devices`, { ...opts, body });
+    return this.core.call('post', '/api/v1/onboarding/sessions/{sessionId}/devices', { sessionId }, { ...opts, body });
   }
 
   abandon(sessionId: string, opts: { signal?: AbortSignal } = {}): Promise<OnboardingSession> {
-    return this.core.request('POST', `/api/v1/onboarding/sessions/${seg(sessionId)}/abandon`, opts);
+    return this.core.call('post', '/api/v1/onboarding/sessions/{sessionId}/abandon', { sessionId }, opts);
   }
 
   /** Started to first decoded uplink over 30 days: median and p90 seconds. */
   metrics(opts: { signal?: AbortSignal } = {}): Promise<OnboardingMetrics> {
-    return this.core.request('GET', '/api/v1/onboarding/metrics', opts);
+    return this.core.call('get', '/api/v1/onboarding/metrics', undefined, opts);
   }
 
   /**

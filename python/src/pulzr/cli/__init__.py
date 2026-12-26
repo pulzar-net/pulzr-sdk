@@ -7,7 +7,7 @@ from the library people embed. Where the SDK wraps nothing (the simulator)
 the verb calls the route through `Client.request`, the same escape hatch the
 SDK documents. `pulzr api` reaches everything else from the server's spec.
 
-stdlib argparse and nothing else beyond httpx, so `pip install pulzr`
+stdlib argparse and nothing else beyond httpx2, so `pip install pulzr`
 stays one dependency for the people who only want the library.
 
 Exit codes: 0 done, 1 the API refused or could not be reached (its
@@ -22,7 +22,7 @@ import os
 import sys
 from typing import Any, Callable, List, Mapping, Optional, Sequence, Set, TextIO
 
-import httpx
+import httpx2
 
 from .._client import Client
 from .._version import __version__
@@ -62,7 +62,7 @@ class Context:
 
     def __init__(self, args: Any, env: Mapping[str, str], stdin: TextIO, out: _Redacting,
                  err: _Redacting, secrets: Set[str],
-                 transport: Optional[httpx.BaseTransport],
+                 transport: Optional[httpx2.BaseTransport],
                  sleep: Optional[Callable[[float], None]]) -> None:
         self.args = args
         self.env = env
@@ -95,7 +95,7 @@ class Context:
                                         'response': [self._debug_response]}
         return client
 
-    def _debug_request(self, request: httpx.Request) -> None:
+    def _debug_request(self, request: httpx2.Request) -> None:
         self.err.write(f'> {request.method} {request.url}\n')
         for name, value in request.headers.items():
             if name.lower() == 'authorization':
@@ -103,7 +103,7 @@ class Context:
                 value = f'{scheme} {mask(token)}'
             self.err.write(f'> {name}: {value}\n')
 
-    def _debug_response(self, response: httpx.Response) -> None:
+    def _debug_response(self, response: httpx2.Response) -> None:
         self.err.write(f'< {response.status_code} {response.reason_phrase}\n')
         for name in ('content-type', 'retry-after', 'x-request-id'):
             if name in response.headers:
@@ -124,7 +124,7 @@ class Context:
 
 def run(argv: Sequence[str], *, env: Optional[Mapping[str, str]] = None,
         stdin: Optional[TextIO] = None, stdout: Optional[TextIO] = None,
-        stderr: Optional[TextIO] = None, transport: Optional[httpx.BaseTransport] = None,
+        stderr: Optional[TextIO] = None, transport: Optional[httpx2.BaseTransport] = None,
         sleep: Optional[Callable[[float], None]] = None) -> int:
     """The CLI as a function: the streams, environment and transport are
     arguments so a test runs it without a terminal or a network."""

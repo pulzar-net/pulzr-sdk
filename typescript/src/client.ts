@@ -70,6 +70,6 @@ export class PulzrClient {
    *  throws ValidationError with `position` on `.body`. */
   sql(query: string, opts: { limit?: number; signal?: AbortSignal } = {}): Promise<SqlResult> {
     const { limit, ...rest } = opts;
-    return this.http.request('POST', '/api/v1/sql', { ...rest, body: limit === undefined ? { query } : { query, limit } });
+    return this.http.call('post', '/api/v1/sql', undefined, { ...rest, body: limit === undefined ? { query } : { query, limit } });
   }
 }

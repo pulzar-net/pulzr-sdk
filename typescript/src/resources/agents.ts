@@ -48,21 +48,21 @@ export class Threads {
 
   /** Yours, newest first. */
   async list(opts: { signal?: AbortSignal } = {}): Promise<Thread[]> {
-    const page = await this.core.request<{ result: Thread[] }>('GET', '/api/v1/agent/threads', opts);
+    const page = await this.core.call('get', '/api/v1/agent/threads', undefined, opts);
     return page.result;
   }
 
   create(input: { title?: string } = {}, opts: { signal?: AbortSignal } = {}): Promise<Thread> {
-    return this.core.request('POST', '/api/v1/agent/threads', { ...opts, body: input });
+    return this.core.call('post', '/api/v1/agent/threads', undefined, { ...opts, body: input });
   }
 
   /** The transcript, its runs, and any actions waiting for approval. */
   get(threadId: string, opts: { signal?: AbortSignal } = {}): Promise<ThreadDetail> {
-    return this.core.request('GET', `/api/v1/agent/threads/${seg(threadId)}`, opts);
+    return this.core.call('get', '/api/v1/agent/threads/{threadId}', { threadId }, opts);
   }
 
   async delete(threadId: string, opts: { signal?: AbortSignal } = {}): Promise<void> {
-    await this.core.request('DELETE', `/api/v1/agent/threads/${seg(threadId)}`, opts);
+    await this.core.call('delete', '/api/v1/agent/threads/{threadId}', { threadId }, opts);
   }
 }
 
@@ -71,13 +71,12 @@ export class Findings {
 
   /** Newest first, up to 500. */
   async list(query: FindingQuery = {}, opts: { signal?: AbortSignal } = {}): Promise<Finding[]> {
-    const page = await this.core.request<{ result: Finding[] }>(
-      'GET', '/api/v1/agents/findings', { ...opts, query: { ...query } });
+    const page = await this.core.call('get', '/api/v1/agents/findings', undefined, { ...opts, query: { ...query } });
     return page.result;
   }
 
   update(findingId: string, status: FindingStatus, opts: { signal?: AbortSignal } = {}): Promise<Finding> {
-    return this.core.request('POST', `/api/v1/agents/findings/${seg(findingId)}`, { ...opts, body: { status } });
+    return this.core.call('post', '/api/v1/agents/findings/{findingId}', { findingId }, { ...opts, body: { status } });
   }
 }
 
@@ -97,7 +96,7 @@ export class Agents {
 
   /** Whether the assistant can answer. */
   status(opts: { signal?: AbortSignal } = {}): Promise<{ configured: boolean; model: string | null }> {
-    return this.core.request('GET', '/api/v1/agent/status', opts);
+    return this.core.call('get', '/api/v1/agent/status', undefined, opts);
   }
 
   /**
@@ -118,54 +117,54 @@ export class Agents {
   }
 
   cancel(runId: string, opts: { signal?: AbortSignal } = {}): Promise<Run> {
-    return this.core.request('POST', `/api/v1/agent/runs/${seg(runId)}/cancel`, opts);
+    return this.core.call('post', '/api/v1/agent/runs/{runId}/cancel', { runId }, opts);
   }
 
   // ── background agents ──
 
   async list(opts: { signal?: AbortSignal } = {}): Promise<Agent[]> {
-    const page = await this.core.request<{ result: Agent[] }>('GET', '/api/v1/agents', opts);
+    const page = await this.core.call('get', '/api/v1/agents', undefined, opts);
     return page.result;
   }
 
   /** Org admin. Fields left out come from `template` when one is named. */
   create(input: AgentInput, opts: { signal?: AbortSignal } = {}): Promise<Agent> {
-    return this.core.request('POST', '/api/v1/agents', { ...opts, body: input });
+    return this.core.call('post', '/api/v1/agents', undefined, { ...opts, body: input });
   }
 
   get(agentId: string, opts: { signal?: AbortSignal } = {}): Promise<Agent> {
-    return this.core.request('GET', `/api/v1/agents/${seg(agentId)}`, opts);
+    return this.core.call('get', '/api/v1/agents/{agentId}', { agentId }, opts);
   }
 
   /** Any subset of the create fields. Org admin. */
   update(agentId: string, changes: AgentInput, opts: { signal?: AbortSignal } = {}): Promise<Agent> {
-    return this.core.request('PUT', `/api/v1/agents/${seg(agentId)}`, { ...opts, body: changes });
+    return this.core.call('put', '/api/v1/agents/{agentId}', { agentId }, { ...opts, body: changes });
   }
 
   /** Revokes the agent's key and cancels its queued runs. Org admin. */
   async delete(agentId: string, opts: { signal?: AbortSignal } = {}): Promise<void> {
-    await this.core.request('DELETE', `/api/v1/agents/${seg(agentId)}`, opts);
+    await this.core.call('delete', '/api/v1/agents/{agentId}', { agentId }, opts);
   }
 
   /** Queue a run now; it starts when the worker picks it up. Org admin.
    *  ConflictError if one is already queued; RateLimitError once the org's
    *  daily token budget is spent. */
   run(agentId: string, opts: { signal?: AbortSignal } = {}): Promise<Run> {
-    return this.core.request('POST', `/api/v1/agents/${seg(agentId)}/run`, opts);
+    return this.core.call('post', '/api/v1/agents/{agentId}/run', { agentId }, opts);
   }
 
   /** The newest 50. */
   async runs(agentId: string, opts: { signal?: AbortSignal } = {}): Promise<Run[]> {
-    const page = await this.core.request<{ result: Run[] }>('GET', `/api/v1/agents/${seg(agentId)}/runs`, opts);
+    const page = await this.core.call('get', '/api/v1/agents/{agentId}/runs', { agentId }, opts);
     return page.result;
   }
 
   /** A background agent's run with its transcript and approvals. Org admin. */
   getRun(runId: string, opts: { signal?: AbortSignal } = {}): Promise<RunDetail> {
-    return this.core.request('GET', `/api/v1/agents/runs/${seg(runId)}`, opts);
+    return this.core.call('get', '/api/v1/agents/runs/{runId}', { runId }, opts);
   }
 
   templates(opts: { signal?: AbortSignal } = {}): Promise<AgentTemplates> {
-    return this.core.request('GET', '/api/v1/agents/templates', opts);
+    return this.core.call('get', '/api/v1/agents/templates', undefined, opts);
   }
 }

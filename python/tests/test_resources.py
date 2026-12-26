@@ -10,7 +10,7 @@ from __future__ import annotations
 import json
 import unittest
 
-import httpx
+import httpx2
 
 import pulzr
 from support import body_of, client, ok, sse
@@ -196,7 +196,7 @@ class Integrations(unittest.TestCase):
             ok({'result': []}),
             ok({'id': did, 'status': 'pending'}, 202),
             ok({'result': [{'id': iid}]}),
-            httpx.Response(204),
+            httpx2.Response(204),
         ])
         self.assertEqual(c.integrations.templates(), [{'id': 'influxdb'}])
         c.integrations.create('influxdb', 'Fleet history', {'url': 'https://influx.example.com',

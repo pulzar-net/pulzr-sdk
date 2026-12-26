@@ -1,3 +1,4 @@
+import type { Answer } from '../core.js';
 import type { Core } from '../core.js';
 import type {
   DeliveryStatus,
@@ -8,7 +9,6 @@ import type {
   IntegrationTemplate,
   IntegrationUpdate,
 } from '../types.js';
-import { seg } from '../util.js';
 
 /** Events pushed into InfluxDB, Datacake, ThingsBoard, AWS IoT Core, Azure IoT Hub, Akenza, Ubidots, TagoIO or S3. */
 export class Integrations {
@@ -16,31 +16,31 @@ export class Integrations {
 
   /** Every target, with its settings as JSON Schema; `x-secret` marks a credential. */
   async templates(opts: { signal?: AbortSignal } = {}): Promise<IntegrationTemplate[]> {
-    const page = await this.core.request<{ result: IntegrationTemplate[] }>('GET', '/api/v1/integrations/templates', opts);
+    const page = await this.core.call('get', '/api/v1/integrations/templates', undefined, opts);
     return page.result;
   }
 
   async list(opts: { signal?: AbortSignal } = {}): Promise<Integration[]> {
-    const page = await this.core.request<{ result: Integration[] }>('GET', '/api/v1/integrations', opts);
+    const page = await this.core.call('get', '/api/v1/integrations', undefined, opts);
     return page.result;
   }
 
   /** Org admin. Secrets go in `settings` and are never returned. */
   create(input: IntegrationInput, opts: { signal?: AbortSignal } = {}): Promise<Integration> {
-    return this.core.request('POST', '/api/v1/integrations', { ...opts, body: input });
+    return this.core.call('post', '/api/v1/integrations', undefined, { ...opts, body: input });
   }
 
   get(id: string, opts: { signal?: AbortSignal } = {}): Promise<Integration> {
-    return this.core.request('GET', `/api/v1/integrations/${seg(id)}`, opts);
+    return this.core.call('get', '/api/v1/integrations/{integrationId}', { integrationId: id }, opts);
   }
 
   /** `settings` is merged over what is stored; a secret left out is kept. */
   update(id: string, changes: IntegrationUpdate, opts: { signal?: AbortSignal } = {}): Promise<Integration> {
-    return this.core.request('PATCH', `/api/v1/integrations/${seg(id)}`, { ...opts, body: changes });
+    return this.core.call('patch', '/api/v1/integrations/{integrationId}', { integrationId: id }, { ...opts, body: changes });
   }
 
   async delete(id: string, opts: { signal?: AbortSignal } = {}): Promise<void> {
-    await this.core.request('DELETE', `/api/v1/integrations/${seg(id)}`, opts);
+    await this.core.call('delete', '/api/v1/integrations/{integrationId}', { integrationId: id }, opts);
   }
 
   /** Queue a synthetic uplink to this integration alone; `request` is what will be sent, masked. */
@@ -48,8 +48,8 @@ export class Integrations {
     id: string,
     input: { devEui?: string } = {},
     opts: { signal?: AbortSignal } = {},
-  ): Promise<{ deliveryId: string; eventId: string; request: IntegrationRequest }> {
-    return this.core.request('POST', `/api/v1/integrations/${seg(id)}/test`, { ...opts, body: input });
+  ): Promise<Answer<'/api/v1/integrations/{integrationId}/test', 'post'>> {
+    return this.core.call('post', '/api/v1/integrations/{integrationId}/test', { integrationId: id }, { ...opts, body: input });
   }
 
   /** Newest first. `limit` 1 to 200, default 50. */
@@ -58,12 +58,11 @@ export class Integrations {
     query: { status?: DeliveryStatus; limit?: number } = {},
     opts: { signal?: AbortSignal } = {},
   ): Promise<IntegrationDelivery[]> {
-    const page = await this.core.request<{ result: IntegrationDelivery[] }>(
-      'GET', `/api/v1/integrations/${seg(id)}/deliveries`, { ...opts, query: { ...query } });
+    const page = await this.core.call('get', '/api/v1/integrations/{integrationId}/deliveries', { integrationId: id }, { ...opts, query: { ...query } });
     return page.result;
   }
 
   retryDelivery(deliveryId: string, opts: { signal?: AbortSignal } = {}): Promise<{ id: string; status: 'pending' }> {
-    return this.core.request('POST', `/api/v1/integrations/deliveries/${seg(deliveryId)}/retry`, opts);
+    return this.core.call('post', '/api/v1/integrations/deliveries/{deliveryId}/retry', { deliveryId }, opts);
   }
 }

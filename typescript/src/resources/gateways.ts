@@ -7,8 +7,9 @@
  * needs gateways:write and org:admin. Shells and a gateway's web interface are
  * not in the API; a person opens them in the console.
  */
+
+import type { Answer } from '../core.js';
 import type { Core } from '../core.js';
-import { seg } from '../util.js';
 
 type Opts = { signal?: AbortSignal };
 
@@ -18,134 +19,74 @@ type Opts = { signal?: AbortSignal };
  */
 export type GatewayAction = 'read' | 'manage' | 'console' | 'shell' | 'transfer' | 'release';
 
-export interface Gateway {
-  gatewayId: string;
-  uuid: string | null;
-  name: string;
-  model: string | null;
-  radios: Array<'lorawan' | 'ble'>;
-  management: 'parkezeos' | 'package' | null;
-  firmware: string | null;
-  orgAlias: string | null;
-  orgName: string | null;
-  latitude: number | null;
-  longitude: number | null;
-  lastSeenAt: string | null;
-  state: 'ONLINE' | 'OFFLINE' | 'NEVER_SEEN' | null;
-  backhaul: 'cellular' | 'wifi' | 'ethernet' | 'mesh' | null;
-  /** Only on the org's own gateways. */
-  simIccid?: string | null;
-  reachable?: boolean;
-  can: GatewayAction[];
-}
+export type Gateway = NonNullable<Answer<'/api/v1/gateways', 'get'>['result']>[number];
 
-export interface GatewayDevices {
-  result: Array<{ devEui: string; name: string | null; packets: number; lastHeard: string; bestRssi: number | null; bestSnr: number | null }>;
-  silent: Array<{ devEui: string; name: string | null; application: string | null; profile: string | null; createdAt: string | null }>;
-  days: number;
-}
+export type GatewayDevices = Answer<'/api/v1/gateways/{gatewayId}/devices', 'get'>;
 
-export interface GatewayNetworkPlane {
-  kind: 'wireguard' | 'cellular';
-  slug: string;
-  name: string;
-  owner: 'parkeze' | 'organization';
-}
+export type GatewayNetworkPlane = NonNullable<GatewayNetwork['wireguard']>;
 
-export interface GatewayNetwork {
-  gatewayId: string;
-  wireguard: GatewayNetworkPlane | null;
-  cellular: GatewayNetworkPlane | null;
-  sshCa: boolean;
-}
+export type GatewayNetwork = Answer<'/api/v1/gateways/{gatewayId}/network', 'get'>;
 
-export interface GatewayBackhaul {
-  gatewayId: string;
-  wireguard: Record<string, unknown>;
-  cellular: Record<string, unknown>;
-  override: string | null;
-  path: 'override' | 'wireguard' | 'cellular' | null;
-  /** True when a connection now would bill the SIM. */
-  metered: boolean | null;
-  reachable: boolean;
-}
+export type GatewayBackhaul = Answer<'/api/v1/gateway-ops/{gatewayId}/backhaul', 'get'>;
 
-export interface GatewayTransfer {
-  id: string;
-  gatewayId: string;
-  gatewayName: string | null;
-  from: { alias: string; displayName: string } | null;
-  to: { alias: string; displayName: string };
-  direction?: 'incoming' | 'outgoing';
-  status: 'offered' | 'accepting' | 'accepted' | 'declined' | 'cancelled' | 'expired' | 'failed';
-  note: string | null;
-  offeredBy: string | null;
-  offeredAt: string;
-  expiresAt: string;
-  decidedBy: string | null;
-  decidedAt: string | null;
-  failure: string | null;
-  warnings: string[];
-  /** Network staff offered a gateway no organization owned. */
-  byStaff?: boolean;
-}
+export type GatewayTransfer = Answer<'/api/v1/gateway-ops/gateways/{gatewayId}/transfer', 'post'>;
 
 export class Gateways {
   constructor(private readonly core: Core) {}
 
   /** The org's gateways, and community ones on its map. */
   async list(opts: Opts = {}): Promise<Gateway[]> {
-    const page = await this.core.request<{ result: Gateway[] }>('GET', '/api/v1/gateways', opts);
+    const page = await this.core.call('get', '/api/v1/gateways', undefined, opts);
     return page.result;
   }
 
   metrics(gatewayId: string, query: { hours?: number; aggregation?: 'HOUR' | 'DAY' | 'MONTH' } = {}, opts: Opts = {}): Promise<Record<string, unknown>> {
-    return this.core.request('GET', `/api/v1/gateways/${seg(gatewayId)}/metrics`, { ...opts, query: { ...query } });
+    return this.core.call('get', '/api/v1/gateways/{gatewayId}/metrics', { gatewayId }, { ...opts, query: { ...query } });
   }
 
   /** Devices it heard, and devices in its tenant never heard by anything. */
   devices(gatewayId: string, query: { days?: number } = {}, opts: Opts = {}): Promise<GatewayDevices> {
-    return this.core.request('GET', `/api/v1/gateways/${seg(gatewayId)}/devices`, { ...opts, query: { ...query } });
+    return this.core.call('get', '/api/v1/gateways/{gatewayId}/devices', { gatewayId }, { ...opts, query: { ...query } });
   }
 
   /** Asks the gateway itself, over its management link. */
   status(gatewayId: string, opts: Opts = {}): Promise<Record<string, unknown>> {
-    return this.core.request('GET', `/api/v1/gateway-ops/${seg(gatewayId)}/status`, opts);
+    return this.core.call('get', '/api/v1/gateway-ops/{gatewayId}/status', { gatewayId }, opts);
   }
 
   /** Which network its tunnel and SIM are on: the org's own or Pulzr's. Never touches the gateway. */
   network(gatewayId: string, opts: Opts = {}): Promise<GatewayNetwork> {
-    return this.core.request('GET', `/api/v1/gateways/${seg(gatewayId)}/network`, opts);
+    return this.core.call('get', '/api/v1/gateways/{gatewayId}/network', { gatewayId }, opts);
   }
 
   /** Never touches the gateway. */
   backhaul(gatewayId: string, opts: Opts = {}): Promise<GatewayBackhaul> {
-    return this.core.request('GET', `/api/v1/gateway-ops/${seg(gatewayId)}/backhaul`, opts);
+    return this.core.call('get', '/api/v1/gateway-ops/{gatewayId}/backhaul', { gatewayId }, opts);
   }
 
-  restart(gatewayId: string, opts: Opts = {}): Promise<{ exitStatus: number; output: string }> {
-    return this.core.request('POST', `/api/v1/gateway-ops/${seg(gatewayId)}/restart`, opts);
+  restart(gatewayId: string, opts: Opts = {}): Promise<Answer<'/api/v1/gateway-ops/{gatewayId}/restart', 'post'>> {
+    return this.core.call('post', '/api/v1/gateway-ops/{gatewayId}/restart', { gatewayId }, opts);
   }
 
   /** Offer it to another org by alias; `confirm` repeats the EUI. */
   offer(gatewayId: string, body: { toOrg: string; confirm: string; note?: string }, opts: Opts = {}): Promise<GatewayTransfer> {
-    return this.core.request('POST', `/api/v1/gateway-ops/gateways/${seg(gatewayId)}/transfer`, { ...opts, body });
+    return this.core.call('post', '/api/v1/gateway-ops/gateways/{gatewayId}/transfer', { gatewayId }, { ...opts, body });
   }
 
   async transfers(opts: Opts = {}): Promise<GatewayTransfer[]> {
-    const page = await this.core.request<{ result: GatewayTransfer[] }>('GET', '/api/v1/gateway-ops/transfers', opts);
+    const page = await this.core.call('get', '/api/v1/gateway-ops/transfers', undefined, opts);
     return page.result;
   }
 
   accept(transferId: string, confirm: string, opts: Opts = {}): Promise<Record<string, unknown>> {
-    return this.core.request('POST', `/api/v1/gateway-ops/transfers/${seg(transferId)}/accept`, { ...opts, body: { confirm } });
+    return this.core.call('post', '/api/v1/gateway-ops/transfers/{transferId}/accept', { transferId }, { ...opts, body: { confirm } });
   }
 
   decline(transferId: string, opts: Opts = {}): Promise<GatewayTransfer> {
-    return this.core.request('POST', `/api/v1/gateway-ops/transfers/${seg(transferId)}/decline`, opts);
+    return this.core.call('post', '/api/v1/gateway-ops/transfers/{transferId}/decline', { transferId }, opts);
   }
 
   cancel(transferId: string, opts: Opts = {}): Promise<GatewayTransfer> {
-    return this.core.request('POST', `/api/v1/gateway-ops/transfers/${seg(transferId)}/cancel`, opts);
+    return this.core.call('post', '/api/v1/gateway-ops/transfers/{transferId}/cancel', { transferId }, opts);
   }
 }

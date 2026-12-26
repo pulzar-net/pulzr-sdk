@@ -1,13 +1,14 @@
-"""The client: one httpx connection pool, auth headers, retries, errors."""
+"""The client: one httpx2 connection pool, auth headers, retries, errors."""
 
 from __future__ import annotations
 
 import os
 import random
 import time
+from types import SimpleNamespace
 from typing import Any, Callable, Dict, Mapping, Optional, Union, cast
 
-import httpx
+import httpx2
 from tenacity import RetryCallState, Retrying, retry_if_exception, stop_after_attempt
 
 from ._version import __version__
@@ -61,7 +62,7 @@ def _clean(params: Params) -> Optional[Dict[str, str]]:
     return out
 
 
-def decode(response: httpx.Response) -> Any:
+def decode(response: httpx2.Response) -> Any:
     if response.status_code == 204 or not response.content:
         return None
     try:
@@ -77,7 +78,7 @@ class Client:
 
     `org` is the org alias to act in; an API key belongs to one org and needs
     none, a person's token with several memberships does. `transport` is
-    passed to httpx (an `httpx.MockTransport` in tests).
+    passed to httpx2 (an `httpx2.MockTransport` in tests).
     """
 
     def __init__(
@@ -85,16 +86,16 @@ class Client:
         api_key: Optional[str] = None,
         org: Optional[str] = None,
         base_url: str = DEFAULT_BASE_URL,
-        timeout: Union[float, httpx.Timeout] = DEFAULT_TIMEOUT,
+        timeout: Union[float, httpx2.Timeout] = DEFAULT_TIMEOUT,
         max_retries: int = 2,
-        transport: Optional[httpx.BaseTransport] = None,
+        transport: Optional[httpx2.BaseTransport] = None,
     ) -> None:
         api_key = api_key or env('PULZR_API_KEY')
         if not api_key:
             raise ValueError('An API key is required: pass api_key or set PULZR_API_KEY')
         self.org = org
         self.max_retries = max(0, int(max_retries))
-        self._timeout = timeout if isinstance(timeout, httpx.Timeout) else httpx.Timeout(timeout)
+        self._timeout = timeout if isinstance(timeout, httpx2.Timeout) else httpx2.Timeout(timeout)
         headers = {
             'Authorization': f'Bearer {api_key}',
             'User-Agent': f'pulzr-python/{__version__}',
@@ -102,7 +103,7 @@ class Client:
         }
         if org:
             headers['X-Active-Org'] = org
-        self._http = httpx.Client(base_url=base_url.rstrip('/'), headers=headers,
+        self._http = httpx2.Client(base_url=base_url.rstrip('/'), headers=headers,
                                   timeout=self._timeout, transport=transport)
         # Swapped in tests so a retry schedule is asserted, not waited out.
         self._sleep: Callable[[float], None] = time.sleep
@@ -162,6 +163,22 @@ class Client:
         return cast(SqlResult, self.request('POST', '/api/v1/sql',
                                             json=compact(query=query, limit=limit)))
 
+    def call(self, operation: Any, *args: Any, **kwargs: Any) -> Any:
+        """Any operation of the API by its module in `pulzr.openapi.api`, sent
+        with this client's key, retries and errors. Its answer comes back as
+        the document's model (None for no content):
+
+            from pulzr.openapi.api.coverage import get_device_location
+            location = client.call(get_device_location, 'a84041000181c061', history=5)
+
+        The arguments are the operation's own, without `client`."""
+        sent = operation._get_kwargs(*args, **kwargs)
+        response = self.send(sent['method'], sent['url'], params=sent.get('params'),
+                             json=sent.get('json'), headers=sent.get('headers'),
+                             content=sent.get('content'), data=sent.get('data'),
+                             files=sent.get('files'))
+        return operation._parse_response(client=_STRICT, response=response)
+
     # -- transport -----------------------------------------------------------
 
     def request(self, method: str, path: str, *, params: Params = None,
@@ -174,7 +191,8 @@ class Client:
 
     def send(self, method: str, path: str, *, params: Params = None, json: Any = None,
              headers: Optional[Mapping[str, str]] = None, stream: bool = False,
-             retries: Optional[int] = None) -> httpx.Response:
+             retries: Optional[int] = None, content: Any = None, data: Any = None,
+             files: Any = None) -> httpx2.Response:
         """The response, or the mapped error. Idempotent methods are retried
         on 429, 5xx and connection failures; a streamed response is returned
         open and the caller closes it."""
@@ -184,12 +202,13 @@ class Client:
             budget = 0
         timeout = self._stream_timeout() if stream else self._timeout
 
-        def attempt() -> httpx.Response:
+        def attempt() -> httpx2.Response:
             request = self._http.build_request(method, path, params=_clean(params), json=json,
+                                               content=content, data=data, files=files,
                                                headers=headers, timeout=timeout)
             try:
                 response = self._http.send(request, stream=stream)
-            except httpx.TransportError as e:
+            except httpx2.TransportError as e:
                 raise APIConnectionError(f'{method} {path}: {e.__class__.__name__}: {e}') from e
             if response.status_code < 400:
                 return response
@@ -201,10 +220,15 @@ class Client:
                             wait=_wait, sleep=self._sleep, reraise=True)
         return retrying(attempt)
 
-    def _stream_timeout(self) -> httpx.Timeout:
+    def _stream_timeout(self) -> httpx2.Timeout:
         t = self._timeout
-        return httpx.Timeout(connect=t.connect, read=max(t.read or 0, STREAM_READ_TIMEOUT),
+        return httpx2.Timeout(connect=t.connect, read=max(t.read or 0, STREAM_READ_TIMEOUT),
                              write=t.write, pool=t.pool)
+
+
+# What an operation's _parse_response reads of a client: a 2xx the document
+# does not list is an error, not None.
+_STRICT = SimpleNamespace(raise_on_unexpected_status=True)
 
 
 def _retryable(error: BaseException) -> bool:

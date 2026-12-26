@@ -1,5 +1,5 @@
+import type { Answer } from '../core.js';
 import type { Core } from '../core.js';
-import { seg } from '../util.js';
 
 /** A panel's place: x and w across 24 columns, y and h in rows. */
 export interface BoardPlace { x: number; y: number; w: number; h: number }
@@ -51,7 +51,7 @@ export interface BoardNotice {
   text?: string;
 }
 
-export interface TypeBoard { name: string; title?: string; spec: Record<string, any> }
+export type TypeBoard = NonNullable<Answer<'/api/v1/device-types/{deviceTypeId}/dashboards', 'get'>['result']>[number];
 
 const FIELD_QUERY = 'PulzrFieldQuery';
 // The datasource's own options, applied here rather than sent to net-api.
@@ -94,16 +94,17 @@ export class Dashboards {
   constructor(private readonly core: Core) {}
 
   /** The boards a device type's package ships. */
-  async forDeviceType(deviceTypeId: string, opts: { signal?: AbortSignal } = {}): Promise<TypeBoard[]> {
-    const page = await this.core.request<{ result: TypeBoard[] }>('GET', `/api/v1/device-types/${seg(deviceTypeId)}/dashboards`, opts);
+  async forDeviceType(deviceTypeId: string, opts: { signal?: AbortSignal } = {}): Promise<Answer<'/api/v1/device-types/{deviceTypeId}/dashboards', 'get'>['result']> {
+    const page = await this.core.call('get', '/api/v1/device-types/{deviceTypeId}/dashboards', { deviceTypeId }, opts);
     return page.result;
   }
 
   /** The spec of board `name` (its file name in the package, e.g. `live`) of
    *  a device's type; its first board without a name. Device types: Read. */
   async forDevice(devEui: string, name?: string, opts: { signal?: AbortSignal } = {}): Promise<Record<string, any>> {
-    const detail = await this.core.request<Record<string, any>>('GET', `/api/v1/data/devices/${seg(devEui)}`, opts);
-    const typeId = detail?.ip?.deviceTypeId ?? detail?.deviceType?.id;
+    const detail = await this.core.call('get', '/api/v1/data/devices/{devEui}', { devEui }, opts);
+    const ipType = detail.ip?.deviceTypeId;
+    const typeId = (typeof ipType === 'string' ? ipType : undefined) ?? detail.deviceType?.id;
     if (!typeId) throw new Error(`Pulzr names no device type for ${devEui}`);
     const board = (await this.forDeviceType(typeId, opts)).find((b) => name === undefined || b.name === name);
     if (!board?.spec) throw new Error(`the device type of ${devEui} has no board ${name ?? ''}`.trim());
@@ -144,7 +145,7 @@ export class Dashboards {
           query: { ...Object.fromEntries(Object.entries(query).filter(([k]) => !LOCAL.has(k))), devices },
           timeRange: { from: `now-${duration}` }, latest: !timeseries,
         };
-        jobs.push(this.core.request<Record<string, any>>('POST', '/api/v1/data/query', { body, signal: options.signal })
+        jobs.push(this.core.call('post', '/api/v1/data/query', undefined, { body, signal: options.signal })
           .then((got) => { item.queries[i] = seriesOf(query, got ?? {}, keep); })
           .catch((e: unknown) => { item.error = String((e as Error)?.message ?? e).slice(0, 200); }));
       });

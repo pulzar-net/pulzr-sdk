@@ -1,0 +1,202 @@
+from http import HTTPStatus
+from typing import Any
+from urllib.parse import quote
+from uuid import UUID
+
+import httpx2
+
+from ... import errors
+from ...client import AuthenticatedClient, Client
+from ...models.error import Error
+from ...models.invoice import Invoice
+from ...types import UNSET, Response, Unset
+
+
+def _get_kwargs(
+    invoice_id: UUID,
+    *,
+    x_active_org: str | Unset = UNSET,
+) -> dict[str, Any]:
+    headers: dict[str, Any] = {}
+    if not isinstance(x_active_org, Unset):
+        headers["X-Active-Org"] = x_active_org
+
+    _kwargs: dict[str, Any] = {
+        "method": "get",
+        "url": "/api/v1/billing/invoices/{invoice_id}".format(
+            invoice_id=quote(str(invoice_id), safe=""),
+        ),
+    }
+
+    _kwargs["headers"] = headers
+    return _kwargs
+
+
+def _parse_response(
+    *, client: AuthenticatedClient | Client, response: httpx2.Response
+) -> Error | Invoice | None:
+    if response.status_code == 200:
+        response_200 = Invoice.from_dict(response.json())
+
+        return response_200
+
+    if response.status_code == 401:
+        response_401 = Error.from_dict(response.json())
+
+        return response_401
+
+    if response.status_code == 403:
+        response_403 = Error.from_dict(response.json())
+
+        return response_403
+
+    if response.status_code == 404:
+        response_404 = Error.from_dict(response.json())
+
+        return response_404
+
+    if client.raise_on_unexpected_status:
+        raise errors.UnexpectedStatus(response.status_code, response.content)
+    else:
+        return None
+
+
+def _build_response(
+    *, client: AuthenticatedClient | Client, response: httpx2.Response
+) -> Response[Error | Invoice]:
+    return Response(
+        status_code=HTTPStatus(response.status_code),
+        content=response.content,
+        headers=response.headers,
+        parsed=_parse_response(client=client, response=response),
+    )
+
+
+def sync_detailed(
+    invoice_id: UUID,
+    *,
+    client: AuthenticatedClient | Client,
+    x_active_org: str | Unset = UNSET,
+) -> Response[Error | Invoice]:
+    """An invoice
+
+     Org admin of the organization it is addressed to. The invoice, the closed statements and lines it
+    was made from, its credit notes, its billing emails and every time it was sent.
+
+    Args:
+        invoice_id (UUID):
+        x_active_org (str | Unset):  Example: usc.
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[Error | Invoice]
+    """
+
+    kwargs = _get_kwargs(
+        invoice_id=invoice_id,
+        x_active_org=x_active_org,
+    )
+
+    response = client.get_httpx_client().request(
+        **kwargs,
+    )
+
+    return _build_response(client=client, response=response)
+
+
+def sync(
+    invoice_id: UUID,
+    *,
+    client: AuthenticatedClient | Client,
+    x_active_org: str | Unset = UNSET,
+) -> Error | Invoice | None:
+    """An invoice
+
+     Org admin of the organization it is addressed to. The invoice, the closed statements and lines it
+    was made from, its credit notes, its billing emails and every time it was sent.
+
+    Args:
+        invoice_id (UUID):
+        x_active_org (str | Unset):  Example: usc.
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Error | Invoice
+    """
+
+    return sync_detailed(
+        invoice_id=invoice_id,
+        client=client,
+        x_active_org=x_active_org,
+    ).parsed
+
+
+async def asyncio_detailed(
+    invoice_id: UUID,
+    *,
+    client: AuthenticatedClient | Client,
+    x_active_org: str | Unset = UNSET,
+) -> Response[Error | Invoice]:
+    """An invoice
+
+     Org admin of the organization it is addressed to. The invoice, the closed statements and lines it
+    was made from, its credit notes, its billing emails and every time it was sent.
+
+    Args:
+        invoice_id (UUID):
+        x_active_org (str | Unset):  Example: usc.
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Response[Error | Invoice]
+    """
+
+    kwargs = _get_kwargs(
+        invoice_id=invoice_id,
+        x_active_org=x_active_org,
+    )
+
+    response = await client.get_async_httpx_client().request(**kwargs)
+
+    return _build_response(client=client, response=response)
+
+
+async def asyncio(
+    invoice_id: UUID,
+    *,
+    client: AuthenticatedClient | Client,
+    x_active_org: str | Unset = UNSET,
+) -> Error | Invoice | None:
+    """An invoice
+
+     Org admin of the organization it is addressed to. The invoice, the closed statements and lines it
+    was made from, its credit notes, its billing emails and every time it was sent.
+
+    Args:
+        invoice_id (UUID):
+        x_active_org (str | Unset):  Example: usc.
+
+    Raises:
+        errors.UnexpectedStatus: If the server returns an undocumented status code and Client.raise_on_unexpected_status is True.
+        httpx2.TimeoutException: If the request takes longer than Client.timeout.
+
+    Returns:
+        Error | Invoice
+    """
+
+    return (
+        await asyncio_detailed(
+            invoice_id=invoice_id,
+            client=client,
+            x_active_org=x_active_org,
+        )
+    ).parsed

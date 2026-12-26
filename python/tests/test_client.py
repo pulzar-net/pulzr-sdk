@@ -9,10 +9,10 @@ from __future__ import annotations
 
 import unittest
 
-import httpx
+import httpx2
 
 import pulzr
-from support import client, ok
+from support import body_of, client, ok
 
 
 class Headers(unittest.TestCase):
@@ -106,7 +106,7 @@ class Errors(unittest.TestCase):
         self.assertIsNone(e.limit)
 
     def test_non_json_error(self):
-        e = self.raised(httpx.Response(502, text='<html>Bad gateway</html>'))
+        e = self.raised(httpx2.Response(502, text='<html>Bad gateway</html>'))
         self.assertIsInstance(e, pulzr.ServerError)
         self.assertIn('Bad gateway', e.message)
 
@@ -115,15 +115,59 @@ class Errors(unittest.TestCase):
         self.assertEqual(e.retry_after, 12.0)
 
     def test_connection_error(self):
-        c, _, _ = client([httpx.ConnectError('refused')], max_retries=0)
+        c, _, _ = client([httpx2.ConnectError('refused')], max_retries=0)
         with self.assertRaises(pulzr.APIConnectionError) as caught:
             c.webhooks.list()
         self.assertIsNone(caught.exception.status)
 
     def test_204_is_none(self):
-        c, script, _ = client([httpx.Response(204)])
+        c, script, _ = client([httpx2.Response(204)])
         self.assertIsNone(c.webhooks.delete('6f1c1a8e-0d7e-4f57-9a43-0d0f0c6f2f10'))
         self.assertEqual(script.requests[0].method, 'DELETE')
+
+
+class Call(unittest.TestCase):
+    """Any generated operation, through the client's own transport."""
+
+    def test_answer_is_the_documents_model(self):
+        from pulzr.openapi.api.coverage import get_device_location
+        from pulzr.openapi.models import DeviceLocation
+
+        c, script, _ = client([ok({'devEui': 'a84041000181c061', 'history': []})], org='usc')
+        location = c.call(get_device_location, 'a84041000181c061', history=5)
+        self.assertIsInstance(location, DeviceLocation)
+        self.assertEqual(location.dev_eui, 'a84041000181c061')
+        sent = script.requests[0]
+        self.assertEqual((sent.method, sent.url.path), ('GET', '/api/v1/devices/a84041000181c061/location'))
+        self.assertEqual(sent.url.params['history'], '5')
+        self.assertEqual(sent.headers['Authorization'], 'Bearer pzk_test')
+        self.assertEqual(sent.headers['X-Active-Org'], 'usc')
+
+    def test_body_is_the_models_json(self):
+        from pulzr.openapi.api.coverage import set_device_location
+        from pulzr.openapi.models import SetDeviceLocationRequest
+
+        c, script, _ = client([ok({'devEui': 'a84041000181c061'})])
+        c.call(set_device_location, 'a84041000181c061',
+               body=SetDeviceLocationRequest(latitude=33.99, longitude=-81.02))
+        self.assertEqual(body_of(script.requests[0]), {'latitude': 33.99, 'longitude': -81.02})
+        self.assertEqual(script.requests[0].method, 'PUT')
+
+    def test_errors_and_retries_are_the_clients(self):
+        from pulzr.openapi.api.coverage import get_device_location
+
+        c, script, slept = client([ok({'error': 'down'}, 503), ok({'error': 'No such device'}, 404)])
+        with self.assertRaises(pulzr.NotFoundError):
+            c.call(get_device_location, 'a84041000181c061')
+        self.assertEqual((len(script.requests), len(slept)), (2, 1))
+
+    def test_a_2xx_the_document_does_not_list_is_an_error(self):
+        from pulzr.openapi.api.coverage import get_device_location
+        from pulzr.openapi.errors import UnexpectedStatus
+
+        c, _, _ = client([ok({}, 202)])
+        with self.assertRaises(UnexpectedStatus):
+            c.call(get_device_location, 'a84041000181c061')
 
 
 class Retries(unittest.TestCase):
@@ -152,7 +196,7 @@ class Retries(unittest.TestCase):
         self.assertEqual(slept, [])
 
     def test_post_connection_error_not_retried(self):
-        c, script, _ = client([httpx.ConnectError('refused'), ok({})])
+        c, script, _ = client([httpx2.ConnectError('refused'), ok({})])
         with self.assertRaises(pulzr.APIConnectionError):
             c.devices.downlinks.enqueue('a84041000181c061', 10, data=b'\x01')
         self.assertEqual(len(script.requests), 1)
@@ -165,13 +209,13 @@ class Retries(unittest.TestCase):
 
     def test_put_and_delete_retried(self):
         c, script, _ = client([ok({'error': 'down'}, 503), ok({'id': 't'}),
-                               ok({'error': 'down'}, 504), httpx.Response(204)])
+                               ok({'error': 'down'}, 504), httpx2.Response(204)])
         c.device_types.set_quantities('t', {'temp': {'quantity': 'temperature'}})
         c.agents.delete('a')
         self.assertEqual([r.method for r in script.requests], ['PUT', 'PUT', 'DELETE', 'DELETE'])
 
     def test_get_connection_error_retried(self):
-        c, script, _ = client([httpx.ConnectError('refused'), ok({'result': []})])
+        c, script, _ = client([httpx2.ConnectError('refused'), ok({'result': []})])
         self.assertEqual(c.webhooks.list(), [])
         self.assertEqual(len(script.requests), 2)
 

@@ -5,11 +5,11 @@ from __future__ import annotations
 import json
 from typing import Any, Callable, Iterable, List, Optional, Union
 
-import httpx
+import httpx2
 
 import pulzr
 
-Reply = Union[httpx.Response, Callable[[httpx.Request], httpx.Response], Exception]
+Reply = Union[httpx2.Response, Callable[[httpx2.Request], httpx2.Response], Exception]
 
 
 class Scripted:
@@ -19,9 +19,9 @@ class Scripted:
 
     def __init__(self, replies: Iterable[Reply]) -> None:
         self.replies = list(replies)
-        self.requests: List[httpx.Request] = []
+        self.requests: List[httpx2.Request] = []
 
-    def __call__(self, request: httpx.Request) -> httpx.Response:
+    def __call__(self, request: httpx2.Request) -> httpx2.Response:
         self.requests.append(request)
         if not self.replies:
             raise AssertionError(f'unexpected request {request.method} {request.url}')
@@ -35,32 +35,32 @@ class Scripted:
 
 def client(replies: Iterable[Reply], **kwargs: Any) -> 'tuple[pulzr.Client, Scripted, List[float]]':
     script = Scripted(replies)
-    c = pulzr.Client(kwargs.pop('api_key', 'pzk_test'), transport=httpx.MockTransport(script),
+    c = pulzr.Client(kwargs.pop('api_key', 'pzk_test'), transport=httpx2.MockTransport(script),
                        base_url='https://net.test', **kwargs)
     slept: List[float] = []
     c._sleep = slept.append
     return c, script, slept
 
 
-def ok(body: Any, status: int = 200, headers: Optional[dict] = None) -> httpx.Response:
-    return httpx.Response(status, json=body, headers=headers)
+def ok(body: Any, status: int = 200, headers: Optional[dict] = None) -> httpx2.Response:
+    return httpx2.Response(status, json=body, headers=headers)
 
 
-def sse(text: str, status: int = 200) -> httpx.Response:
-    return httpx.Response(status, headers={'Content-Type': 'text/event-stream'},
+def sse(text: str, status: int = 200) -> httpx2.Response:
+    return httpx2.Response(status, headers={'Content-Type': 'text/event-stream'},
                           content=text.encode())
 
 
-def broken_sse(text: str) -> httpx.Response:
+def broken_sse(text: str) -> httpx2.Response:
     """A stream that sends `text` and then loses the connection."""
 
     def chunks():
         yield text.encode()
-        raise httpx.ReadError('connection reset')
+        raise httpx2.ReadError('connection reset')
 
-    return httpx.Response(200, headers={'Content-Type': 'text/event-stream'},
+    return httpx2.Response(200, headers={'Content-Type': 'text/event-stream'},
                           content=chunks())
 
 
-def body_of(request: httpx.Request) -> Any:
+def body_of(request: httpx2.Request) -> Any:
     return json.loads(request.content)

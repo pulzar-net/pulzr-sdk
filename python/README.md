@@ -1,6 +1,7 @@
 # pulzr
 
-Python client for the Pulzr API. Python 3.10+, two dependencies (`httpx` and `tenacity`).
+Python client for the Pulzr API, for Python 3.11+. Every operation and model of the
+API is in `pulzr.openapi`, made from its OpenAPI document.
 
 Full documentation: https://app.pulzr.net/docs
 

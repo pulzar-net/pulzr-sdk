@@ -11,7 +11,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Any, Dict, Generator, Iterable, List, Optional, Union, cast
 
-import httpx
+import httpx2
 
 from .._client import compact, path
 from .._sse import SSEDecoder
@@ -154,7 +154,7 @@ class RunStream:
     """The events of one run, as they happen. Iterate it; close it (or use
     `with`) to stop listening. `text` is the assistant text so far."""
 
-    def __init__(self, response: httpx.Response) -> None:
+    def __init__(self, response: httpx2.Response) -> None:
         self._response = response
         self._iterator = self._events()
         self.run_id: Optional[str] = None

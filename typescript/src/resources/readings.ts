@@ -7,14 +7,13 @@ export class Readings {
   /** Each device's newest canonical readings. With `quantity`, only devices
    *  that have reported it, from the newest uplink that carried it. */
   async latest(query: LatestQuery = {}, opts: { signal?: AbortSignal } = {}): Promise<LatestReadings[]> {
-    const page = await this.core.request<{ result: LatestReadings[] }>(
-      'GET', '/api/v1/readings/latest', { ...opts, query: { ...query } });
+    const page = await this.core.call('get', '/api/v1/readings/latest', undefined, { ...opts, query: { ...query } });
     return page.result;
   }
 
   /** One quantity over time, bucketed, across every vendor that reports it. */
   series(query: SeriesQuery, opts: { signal?: AbortSignal } = {}): Promise<Series> {
-    return this.core.request('GET', '/api/v1/readings', { ...opts, query: { ...query } });
+    return this.core.call('get', '/api/v1/readings', undefined, { ...opts, query: { ...query } });
   }
 }
 
@@ -23,7 +22,7 @@ export class Quantities {
 
   /** The canonical vocabulary, with how many of this org's devices report each. */
   async list(opts: { signal?: AbortSignal } = {}): Promise<Quantity[]> {
-    const page = await this.core.request<{ result: Quantity[] }>('GET', '/api/v1/quantities', opts);
+    const page = await this.core.call('get', '/api/v1/quantities', undefined, opts);
     return page.result;
   }
 }
