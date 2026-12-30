@@ -13639,6 +13639,7 @@ export interface components {
             maintainers?: string[];
             /** @default null */
             logo?: string | null;
+            untested?: boolean;
             repository?: string;
             /** @default null */
             deviceTypeId?: string | null;

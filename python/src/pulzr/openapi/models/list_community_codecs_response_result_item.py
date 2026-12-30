@@ -27,6 +27,7 @@ class ListCommunityCodecsResponseResultItem:
         path (str | Unset):
         maintainers (list[str] | Unset):
         logo (None | str | Unset):
+        untested (bool | Unset):
         repository (str | Unset):
         device_type_id (None | Unset | UUID):
     """
@@ -42,6 +43,7 @@ class ListCommunityCodecsResponseResultItem:
     path: str | Unset = UNSET
     maintainers: list[str] | Unset = UNSET
     logo: None | str | Unset = UNSET
+    untested: bool | Unset = UNSET
     repository: str | Unset = UNSET
     device_type_id: None | Unset | UUID = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
@@ -81,6 +83,8 @@ class ListCommunityCodecsResponseResultItem:
         else:
             logo = self.logo
 
+        untested = self.untested
+
         repository = self.repository
 
         device_type_id: None | str | Unset
@@ -116,6 +120,8 @@ class ListCommunityCodecsResponseResultItem:
             field_dict["maintainers"] = maintainers
         if logo is not UNSET:
             field_dict["logo"] = logo
+        if untested is not UNSET:
+            field_dict["untested"] = untested
         if repository is not UNSET:
             field_dict["repository"] = repository
         if device_type_id is not UNSET:
@@ -162,6 +168,8 @@ class ListCommunityCodecsResponseResultItem:
 
         logo = _parse_logo(d.pop("logo", UNSET))
 
+        untested = d.pop("untested", UNSET)
+
         repository = d.pop("repository", UNSET)
 
         def _parse_device_type_id(data: object) -> None | Unset | UUID:
@@ -193,6 +201,7 @@ class ListCommunityCodecsResponseResultItem:
             path=path,
             maintainers=maintainers,
             logo=logo,
+            untested=untested,
             repository=repository,
             device_type_id=device_type_id,
         )
