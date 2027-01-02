@@ -8066,12 +8066,12 @@ export interface paths {
         put?: never;
         /**
          * Install an add-on on a PulzrOS gateway
-         * @description Org admin of the owner or Pulzr staff, as a person: never an API key or an agent. The gateway downloads and installs it from its release's signed repository; the job settles against its report. Over a SIM it is refused (409, `cellular: true`, `bytes`) unless `overCellular` says the person was told.
+         * @description Org admin of the owner or Pulzr staff, themselves or through an API key or an agent. The gateway downloads and installs it from its release's signed repository; the job settles against its report. Over a SIM it is refused (409, `cellular: true`, `bytes`) unless `overCellular` says the person was told.
          */
         post: operations["installGatewayAddon"];
         /**
          * Remove an add-on; `purge=1` drops its settings too
-         * @description Org admin of the owner or Pulzr staff, as a person.
+         * @description Org admin of the owner or Pulzr staff.
          */
         delete: operations["removeGatewayAddon"];
         options?: never;
@@ -11429,7 +11429,7 @@ export interface components {
              *     owner get all of them (`console` and `shell` for a person only,
              *     and not through another org's network); members `read`;
              *     network staff all of them on every gateway, owned or not.
-             *     `addons` (install or remove an add-on) is for a person only;
+             *     `addons` is installing or removing an add-on;
              *     `lock` (which add-on capabilities a gateway may never get) is
              *     staff's alone.
              *     Empty for an org on a gateway no org owns, which it sees on the
@@ -37785,7 +37785,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description Not a person, not an admin, or the add-on is locked off this gateway. */
+            /** @description Not an admin, or the add-on is locked off this gateway. */
             403: {
                 headers: {
                     [name: string]: unknown;

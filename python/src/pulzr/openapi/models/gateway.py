@@ -76,7 +76,7 @@ class Gateway:
             owner get all of them (`console` and `shell` for a person only,
             and not through another org's network); members `read`;
             network staff all of them on every gateway, owned or not.
-            `addons` (install or remove an add-on) is for a person only;
+            `addons` is installing or removing an add-on;
             `lock` (which add-on capabilities a gateway may never get) is
             staff's alone.
             Empty for an org on a gateway no org owns, which it sees on the

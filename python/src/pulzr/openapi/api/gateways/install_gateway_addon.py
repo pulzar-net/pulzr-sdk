@@ -82,7 +82,7 @@ def sync_detailed(
 ) -> Response[Any | InstallGatewayAddonResponse202]:
     """Install an add-on on a PulzrOS gateway
 
-     Org admin of the owner or Pulzr staff, as a person: never an API key or an agent. The gateway
+     Org admin of the owner or Pulzr staff, themselves or through an API key or an agent. The gateway
     downloads and installs it from its release's signed repository; the job settles against its report.
     Over a SIM it is refused (409, `cellular: true`, `bytes`) unless `overCellular` says the person was
     told.
@@ -125,7 +125,7 @@ def sync(
 ) -> Any | InstallGatewayAddonResponse202 | None:
     """Install an add-on on a PulzrOS gateway
 
-     Org admin of the owner or Pulzr staff, as a person: never an API key or an agent. The gateway
+     Org admin of the owner or Pulzr staff, themselves or through an API key or an agent. The gateway
     downloads and installs it from its release's signed repository; the job settles against its report.
     Over a SIM it is refused (409, `cellular: true`, `bytes`) unless `overCellular` says the person was
     told.
@@ -163,7 +163,7 @@ async def asyncio_detailed(
 ) -> Response[Any | InstallGatewayAddonResponse202]:
     """Install an add-on on a PulzrOS gateway
 
-     Org admin of the owner or Pulzr staff, as a person: never an API key or an agent. The gateway
+     Org admin of the owner or Pulzr staff, themselves or through an API key or an agent. The gateway
     downloads and installs it from its release's signed repository; the job settles against its report.
     Over a SIM it is refused (409, `cellular: true`, `bytes`) unless `overCellular` says the person was
     told.
@@ -204,7 +204,7 @@ async def asyncio(
 ) -> Any | InstallGatewayAddonResponse202 | None:
     """Install an add-on on a PulzrOS gateway
 
-     Org admin of the owner or Pulzr staff, as a person: never an API key or an agent. The gateway
+     Org admin of the owner or Pulzr staff, themselves or through an API key or an agent. The gateway
     downloads and installs it from its release's signed repository; the job settles against its report.
     Over a SIM it is refused (409, `cellular: true`, `bytes`) unless `overCellular` says the person was
     told.

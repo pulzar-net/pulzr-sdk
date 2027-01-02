@@ -85,7 +85,7 @@ def sync_detailed(
 ) -> Response[Any | Error | RemoveGatewayAddonResponse202]:
     """Remove an add-on; `purge=1` drops its settings too
 
-     Org admin of the owner or Pulzr staff, as a person.
+     Org admin of the owner or Pulzr staff.
 
     Args:
         gateway_id (str):  Example: ac1f09fffe0b1c2d.
@@ -125,7 +125,7 @@ def sync(
 ) -> Any | Error | RemoveGatewayAddonResponse202 | None:
     """Remove an add-on; `purge=1` drops its settings too
 
-     Org admin of the owner or Pulzr staff, as a person.
+     Org admin of the owner or Pulzr staff.
 
     Args:
         gateway_id (str):  Example: ac1f09fffe0b1c2d.
@@ -160,7 +160,7 @@ async def asyncio_detailed(
 ) -> Response[Any | Error | RemoveGatewayAddonResponse202]:
     """Remove an add-on; `purge=1` drops its settings too
 
-     Org admin of the owner or Pulzr staff, as a person.
+     Org admin of the owner or Pulzr staff.
 
     Args:
         gateway_id (str):  Example: ac1f09fffe0b1c2d.
@@ -198,7 +198,7 @@ async def asyncio(
 ) -> Any | Error | RemoveGatewayAddonResponse202 | None:
     """Remove an add-on; `purge=1` drops its settings too
 
-     Org admin of the owner or Pulzr staff, as a person.
+     Org admin of the owner or Pulzr staff.
 
     Args:
         gateway_id (str):  Example: ac1f09fffe0b1c2d.
